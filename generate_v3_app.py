@@ -5972,22 +5972,23 @@ html_template = """<!DOCTYPE html>
       }
       const prof = inferPatientCrProfile(ev);
       const sEntry = getSuiviEntry(ev);
+      const stripTrailingSig = (txt) => String(txt || "")
+        .replace(/\\n\\s*Radiologie B\\s*[—-]\\s*Hôpital Cochin\\s*$/i, "")
+        .replace(/\\n+\\s*Dr\\.?\\s+T(?:homas|\\.)?\\s+Lef[eè]vre[^\\n]*\\s*$/i, "")
+        .trim();
       // Consultation dictée (Écoute intelligente) : le CR dicté, déjà rédigé selon la trame habituelle, prime
       // sur la trame générique (sauf lettre personnalisée du Dr Lefevre pour ce mode).
       // Consultation : la lettre validée (pré-op ou suivi) est rendue quel que soit le mode affiché.
       if ((mode === "preop" || mode === "suivi") && ev.category === "cs") {
         const lettre = mode === "suivi" ? (prof.customSuiviBody || prof.customPreopBody) : (prof.customPreopBody || prof.customSuiviBody);
-        if (lettre) return String(lettre).replace("__DDN_CLAUSE__", "").replace(/Dr Thomas Lef[eè]vre/g, "Dr Thomas Lefevre");
+        if (lettre) return stripTrailingSig(String(lettre).replace("__DDN_CLAUSE__", ""));
       }
       const hasCustomForMode = (mode === "preop" && prof.customPreopBody) || (mode === "suivi" && prof.customSuiviBody);
       if ((mode === "preop" || mode === "suivi") && ev.category === "cs" && !hasCustomForMode) {
         const dictes = String((sEntry && sEntry.suivi_cs) || "").split(/—\\s*CR de consultation dicté[^\\n]*—/).slice(1);
         const dernier = dictes.length ? dictes[dictes.length - 1].trim() : "";
         if (dernier) {
-          return dernier
-            .replace(/\\n\\s*Radiologie B\\s*[—-]\\s*Hôpital Cochin\\s*$/i, "")
-            .replace(/Dr Thomas Lef[eè]vre/g, "Dr Thomas Lefevre")
-            .trim();
+          return stripTrailingSig(dernier);
         }
       }
       const ageAccord = prof.fem ? "âgée" : "âgé";
@@ -6037,7 +6038,7 @@ html_template = """<!DOCTYPE html>
           const neeLabelCustom = prof.fem ? "née" : "né";
           const ddnStrCustom = prof.ddn || "[<JJ/MM/AAAA>]";
           let customOut = prof.customPreopBody.replace("__DDN_CLAUSE__", `${neeLabelCustom} le ${ddnStrCustom}, `);
-          return customOut; // lettre rédigée = version finale, rien n'y est ajouté
+          return stripTrailingSig(customOut); // lettre rédigée = version finale, sans signature en bas
         }
         const masterForPreop = findPatientMasterRecord(ev.patient, ev.ipp);
         const combinedPreop = `${ev.title || ""} ${ev.remarques || ""} ${prof.motif || ""} ${prof.gesteRetenu || ""} ${masterForPreop ? (masterForPreop["Type d'Intervention / Suivi"] || "") + " " + (masterForPreop["Instructions & Remarques Cliniques"] || "") : ""}`;
@@ -6062,28 +6063,24 @@ html_template = """<!DOCTYPE html>
           const linesMortonPreop = [
             "Cher confrère, chère consœur,",
             "",
-            `${introMode} ${prof.civiliteNom}${ddnClause} dans le cadre de la prise en charge d’un ${locMorton}${extraClin}.`,
+            `${introMode} ${prof.civiliteNom}${ddnClause} pour un ${locMorton}${extraClin}.`,
             "",
-            `Pour rappel, ${lePatient} présente des douleurs invalidantes de l’avant-pied ${sideTxt} évoluant depuis plusieurs mois, en rapport avec ce névrome de Morton confirmé à l’imagerie. ${pronSujMaj} a bénéficié d’une prise en charge médicale bien conduite, notamment par semelles orthopédiques et infiltration, avec une efficacité limitée et peu durable.`,
+            `Pour rappel, ${lePatient} présente des métatarsalgies invalidantes confirmées à l’imagerie, rebelles au traitement médical bien conduit (semelles orthopédiques et infiltration).`,
             "",
-            "Devant la persistance de douleurs invalidantes malgré le traitement médical, il est proposé une prise en charge par cryothérapie du névrome de Morton en deuxième intention, sous anesthésie locale.",
+            "Une cryothérapie percutanée sous anesthésie locale est retenue en deuxième intention.",
             "",
-            "Je lui explique le déroulement de la procédure ainsi que les risques inhérents à l’intervention. En particulier, je l’informe du risque de fracture de fatigue des têtes métatarsiennes, complication dont le risque peut être limité par le respect d’un repos relatif et l’absence stricte de sport à impact pendant les six semaines suivant l’intervention.",
-            "",
-            `${prof.civiliteNom} comprend ces informations et accepte l’intervention qui sera programmée dans les meilleurs délais.`
+            `Je lui explique le déroulement du geste et les risques, notamment de fracture de fatigue des têtes métatarsiennes (prévenue par un repos relatif et l’arrêt des sports à impact pendant 6 semaines). ${pronSujMaj} comprend ces informations et accepte l’intervention.`
           ];
           const hasAnticoagMorton = detectAnticoagAlert(`${ev.remarques || ""} ${masterForPreop ? (masterForPreop["Coordonnées / DDN"] || "") + " " + (masterForPreop["Instructions & Remarques Cliniques"] || "") : ""}`);
           if (hasAnticoagMorton) {
             linesMortonPreop.push("", buildAnticoagProtocolTextForEvent(ev, null));
           }
           if (ann.recommandations.length > 0) {
-            linesMortonPreop.push("", `En vue de cette prise en charge, il est recommandé : ${ann.recommandations.join(" ; ")}.`);
+            linesMortonPreop.push("", `Consignes : ${ann.recommandations.join(" ; ")}.`);
           }
           linesMortonPreop.push(
             "",
-            "Bien confraternellement,",
-            "",
-            "Dr Thomas Lefevre"
+            "Bien confraternellement,"
           );
           return linesMortonPreop.join("\\n");
         }
@@ -6106,43 +6103,37 @@ html_template = """<!DOCTYPE html>
         const { dateHospit: plannedDatePreop } = findPatientInterventionDateAndAnesth(ev, prof);
         const hasRcp = /\\brcp\\b/i.test(`${prof.terrain || ""} ${prof.arguments || ""} ${prof.gesteRetenu || ""}`);
         const propLine = hasRcp
-          ? `Conformément à la proposition de la RCP, il est proposé une prise en charge en radiologie interventionnelle par ${prof.gesteRetenu}, à visée ${objEnrichi}.`
-          : `Dans ce contexte, au regard de ${argsEnrichis}, il est proposé une prise en charge en radiologie interventionnelle par ${prof.gesteRetenu}, à visée ${objEnrichi}.`;
+          ? `Conformément à la RCP, une prise en charge par ${prof.gesteRetenu} est retenue à visée ${objEnrichi}.`
+          : `Au regard de ${argsEnrichis}, une prise en charge par ${prof.gesteRetenu} est retenue à visée ${objEnrichi}.`;
         const dateAcceptClause = plannedDatePreop
-          ? `qui est programmée le ${plannedDatePreop}`
-          : "qui sera programmée dans les meilleurs délais";
+          ? ` (programmée le ${plannedDatePreop})`
+          : "";
+        const pronSujGen = prof.fem ? "Elle" : "Il";
         const linesPreop = [
           "Cher confrère, chère consœur,",
           "",
-          `${introModeGen} ${prof.civiliteNom}${idClauseGen} dans le cadre de la prise en charge ${motifIntro}.`,
+          `${introModeGen} ${prof.civiliteNom}${idClauseGen} pour la prise en charge ${motifIntro}.`,
           "",
-          rappelLine,
+          `${rappelLine} ${propLine}`,
           "",
-          propLine,
-          "",
-          `Je lui explique le déroulement de la procédure ainsi que les risques inhérents à l’intervention (notamment ${risquesEnrichis}).`,
-          "",
-          `${prof.civiliteNom} comprend ces informations et accepte cette prise en charge ${dateAcceptClause}.`
+          `Je lui explique le déroulement du geste et les risques (notamment ${risquesEnrichis}). ${pronSujGen} comprend ces informations et accepte cette prise en charge${dateAcceptClause}.`
         ];
         const hasAnticoagForPreop = detectAnticoagAlert(`${ev.remarques || ""} ${masterForPreop ? (masterForPreop["Coordonnées / DDN"] || "") + " " + (masterForPreop["Instructions & Remarques Cliniques"] || "") : ""}`);
         if (hasAnticoagForPreop) {
           linesPreop.push("", buildAnticoagProtocolTextForEvent(ev, null));
         }
         if (ann.recommandations.length > 0) {
-          linesPreop.push("");
-          linesPreop.push(`En vue de cette prise en charge, il est recommandé : ${ann.recommandations.join(" ; ")}.`);
+          linesPreop.push("", `Consignes : ${ann.recommandations.join(" ; ")}.`);
         }
         linesPreop.push(
           "",
-          "Bien confraternellement,",
-          "",
-          "Dr Thomas Lefevre"
+          "Bien confraternellement,"
         );
         return linesPreop.join("\\n");
       }
 
       if (mode === "crh") {
-        // Mode 3 : Compte Rendu d'Hospitalisation (CRH) — Concis, sans répétition, douleurs & impact fonctionnel, zéro matériel technique, signature Dr T. Lefevre
+        // Mode 3 : Compte Rendu d'Hospitalisation (CRH) — Concis, sans répétition, douleurs & impact fonctionnel, zéro matériel technique, sans signature finale
         const { dateHospit, anesth, guidage } = findPatientInterventionDateAndAnesth(ev, prof);
         const isUnknownVal = (v) => !v || /à préciser|\[<.*>\]/i.test(String(v));
         const ageChunk = !isUnknownVal(prof.age) ? `, ${prof.age} ans,` : " ([<âge>])";
@@ -6219,24 +6210,20 @@ html_template = """<!DOCTYPE html>
         return [
           "Chère consœur, cher confrère,",
           "",
-          `${prof.civiliteNom}${ageChunk} a été ${hospitAccord} ${dateChunk} pour ${gesteCourt}.`,
-          "",
-          `Pour rappel, ${lePatient} présente ${prof.motif}${impactCrh}${terrainClause}, justifiant ce geste à visée ${objEnrichi} réalisé après information sur les bénéfices et les risques et recueil de son accord.`,
+          `${prof.civiliteNom}${ageChunk} a été ${hospitAccord} ${dateChunk} pour ${gesteCourt} (${prof.motif}${impactCrh}${terrainClause}, à visée ${objEnrichi}).`,
           "",
           deroulementEtSuites,
           "",
           "Suites et consignes :",
           ...consignesList,
           "",
-          "Bien confraternellement,",
-          "",
-          "Dr T. Lefevre"
+          "Bien confraternellement,"
         ].join("\\n");
       }
 
       // Mode 2 : Consultation de Suivi (rappel concis, sans détails techniques ni matériel, intégrant complications et recommandations)
       if (prof.customSuiviBody) {
-        return prof.customSuiviBody;
+        return stripTrailingSig(prof.customSuiviBody);
       }
       let indicInitSuivi = prof.indicationInitiale || "[indication initiale : douleurs et retentissement fonctionnel pré-opératoire à préciser]";
       if (!isPureDiagBiopsie && !/fonctionnel/i.test(indicInitSuivi) && !indicInitSuivi.includes("À préciser")) {
@@ -6278,35 +6265,28 @@ html_template = """<!DOCTYPE html>
         : (hasAgeSuivi ? `, ${ageAccord} de ${prof.age} ans,` : `, ${neeSuivi} le [<JJ/MM/AAAA>],`);
       const { dateHospit: dateGesteSuivi } = findPatientInterventionDateAndAnesth(ev, prof);
       const dateGesteSuiviClause = dateGesteSuivi ? ` le ${dateGesteSuivi}` : "";
-      const gesteSuiviDe = gesteSuiviCourt.replace(/^le\\s+/i, "du ").replace(/^la\\s+/i, "de la ").replace(/^l\'/i, "de l\'").replace(/^(?!du\\s|de\\s)/i, "de ");
+      const gesteSuiviDe = gesteSuiviCourt.replace(/^le\\s+/i, "du ").replace(/^la\\s+/i, "de la ").replace(/^l\\'/i, "de l\\'").replace(/^(?!du\\s|de\\s)/i, "de ");
 
       const linesSuivi = [
         "Cher confrère, chère consœur,",
         "",
-        `${introSuivi} ${prof.civiliteNom}${idSuiviClause} ${suiviAccord} pour ${prof.terrainSuivi}, dans les suites de la réalisation${dateGesteSuiviClause} ${gesteSuiviDe}.`,
+        `${introSuivi} ${prof.civiliteNom}${idSuiviClause} dans les suites ${gesteSuiviDe} réalisé${dateGesteSuiviClause} pour ${indicInitSuivi} (${suitesRappelClause}).`,
         "",
-        `Pour rappel, ce geste avait été réalisé devant ${indicInitSuivi}, ${suitesRappelClause}.`,
-        "",
-        `Sur le plan clinique, ${lePatient} décrit une évolution ${evoGlobale} au décours de la procédure, tant sur le plan douloureux que fonctionnel (${evoDetails}), ${compSuiviClause}.`
+        `L’évolution clinique est ${evoGlobale} sur le plan douloureux et fonctionnel (${evoDetails}), ${compSuiviClause}.`
       ];
 
       if (ann.anapathNote) {
-        linesSuivi.push("");
-        linesSuivi.push(`Sur le plan anatomopathologique, l'analyse retrouve : ${ann.anapathNote}.`);
+        linesSuivi.push("", `Anatomopathologie : ${ann.anapathNote}.`);
       }
       if (ann.recommandations.length > 0) {
-        linesSuivi.push("");
-        linesSuivi.push(`Pour la suite de la prise en charge : ${ann.recommandations.join(" ; ")}.`);
+        linesSuivi.push("", `Suite de la prise en charge : ${ann.recommandations.join(" ; ")}.`);
       } else if (prof.suitePriseEnCharge) {
-        linesSuivi.push("");
-        linesSuivi.push(prof.suitePriseEnCharge);
+        linesSuivi.push("", prof.suitePriseEnCharge);
       }
 
       linesSuivi.push(
         "",
-        "Bien confraternellement,",
-        "",
-        "Dr Thomas Lefevre"
+        "Bien confraternellement,"
       );
       return linesSuivi.join("\\n");
     }
