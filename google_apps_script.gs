@@ -747,6 +747,27 @@ function saveSuivi_(ss, raw) {
     return 0;
   }
 
+  function stripSheetPlaceholder_(text) {
+    var lines = String(text || "").split(/\r?\n/);
+    var kept = [];
+    for (var i = 0; i < lines.length; i++) {
+      var ln = lines[i].trim();
+      if (/^(?:CR\s+(?:CS|consultation)\b[^\n]*(?:voir\s+(?:app|onglet)|Comptes[_ ]Rendus)|voir\s+app\s*\/\s*Comptes[_ ]Rendus)/i.test(ln)) continue;
+      kept.push(lines[i]);
+    }
+    return kept.join("\n").trim();
+  }
+  var incomingWasPlaceholder = Boolean(entry.suivi_cs && !stripSheetPlaceholder_(entry.suivi_cs));
+  entry.suivi_cs = stripSheetPlaceholder_(entry.suivi_cs);
+
+  try {
+    var curPre = getJsonProperty_(PROP_SUIVI_BLOC, {});
+    var prevEntry = curPre[entry.suivi_key];
+    if (incomingWasPlaceholder && prevEntry && prevEntry.suivi_cs && prevEntry.suivi_cs.indexOf("— CR de consultation dicté") !== -1) {
+      entry.suivi_cs = prevEntry.suivi_cs;
+    }
+  } catch (ePre) {}
+
   function formatSheetSuivi_(text) {
     var s = String(text || "").trim();
     if (!s) return "";

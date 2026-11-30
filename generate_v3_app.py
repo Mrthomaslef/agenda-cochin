@@ -2970,7 +2970,7 @@ html_template = """<!DOCTYPE html>
         if (ptrSvg) ptrSvg.style.transform = "";
       }
       try {
-        const CURRENT_BUILD_ID = "v89"; /*__APP_BUILD_ID:v89__*/
+        const CURRENT_BUILD_ID = "v90"; /*__APP_BUILD_ID:v90__*/
         // 1. Vérifier en parallèle si une nouvelle version de l'app est publiée (sans cache)
         const htmlRefreshPromise = fetch("./index.html?_t=" + Date.now(), { cache: "no-store" })
           .then(r => r.ok ? r.text() : null)
@@ -5995,7 +5995,7 @@ html_template = """<!DOCTYPE html>
     function classifyDictatedCrKind(body) {
       const s = String(body || "");
       const hasPreopDecision = /(?:est retenue?|je retiens l['’]indication|accepte l['’]intervention|accepte cette prise en charge|je lui explique le déroulement du geste|envisagée le|programmée (?:le|sous)|indication d['’]un(?:e)?\\s+(?:cryo|radiofréquence|cimento|vissage|biopsie|infiltration|électrochimio))/i.test(s);
-      const hasPostopSuivi = /(?:consultation(?: téléphonique)? de suivi|suivi post-thérapeutique|(?:un|deux|trois|\\d+)\\s+mois après (?:la |le |l['’])|dans les suites (?:de |du |d['’])[^.\\n]*(?:réalisé|alcoolisation|cimento|cryo|radiofréquence|vissage|ablation)|après ablation d['’]une)/i.test(s);
+      const hasPostopSuivi = /(?:consultation(?: téléphonique)? de suivi|suivi post-thérapeutique|(?:un|deux|trois|\\d+)\\s+mois après (?:la |le |l['’])|dans les suites (?:de |du |d['’])[^.\\n]*(?:réalisé|alcoolisation|cimento|cryo|radiofréquence|vissage|ablation)|après ablation d['’]une|revu(?:e)?\\s+ce\\s+jour[^.\\n]*(?:après|post-)[\\s\\S]{0,60}(?:vissage|sacroplastie|cimento|cryo|radiofréquence|alcoolisation|ablation|geste))/i.test(s);
       if (hasPreopDecision && !hasPostopSuivi) return "preop";
       if (hasPostopSuivi && !hasPreopDecision) return "suivi";
       if (hasPreopDecision && hasPostopSuivi) return "preop";
@@ -6054,7 +6054,8 @@ html_template = """<!DOCTYPE html>
         });
         const preopCands = cands.filter(b => classifyDictatedCrKind(b.body) !== "suivi");
         const list = preopCands.length ? preopCands : cands;
-        return list.length ? list[list.length - 1].body : "";
+        if (list.length) return list[list.length - 1].body;
+        return isAvis ? blocks[blocks.length - 1].body : "";
       }
       if (mode === "suivi") {
         const cands = blocks.filter(b => {
@@ -6062,7 +6063,8 @@ html_template = """<!DOCTYPE html>
           if (evIso && b.dateIso) return b.dateIso > evIso && kind !== "preop";
           return kind === "suivi";
         });
-        return cands.length ? cands[cands.length - 1].body : "";
+        if (cands.length) return cands[cands.length - 1].body;
+        return isAvis ? blocks[blocks.length - 1].body : "";
       }
       return "";
     }
@@ -8483,7 +8485,8 @@ html_template = """<!DOCTYPE html>
           }).join("")
         : `<div style="font-size:12px; color:var(--text-muted);">${echeance}</div>`;
 
-      const primaryModalEv = allEvs.find(e => e.category === "biopsie" || e.category === "acte") || allEvs[0] || {
+      const csEvs = allEvs.filter(e => e.category === "cs");
+      const primaryModalEv = allEvs.find(e => e.category === "biopsie" || e.category === "acte") || (csEvs.length ? csEvs[csEvs.length - 1] : null) || allEvs[0] || {
         row: master._row || 0,
         patient: name,
         ipp: ipp,
