@@ -7518,6 +7518,16 @@ html_template = """<!DOCTYPE html>
       if (prof.secAction) {
         return withIppSuffix(prof.secAction);
       }
+      if (ev.category === "cs") {
+        const dicteTxt = findDictatedConsultationCr(ev, "preop", sEntry) || findDictatedConsultationCr(ev, "suivi", sEntry);
+        if (dicteTxt) {
+          const paras = dicteTxt.split(/\\n\\s*\\n/).map(p => p.trim()).filter(p => p && !/^ch[eè]r/i.test(p) && !/^bien confraternellement/i.test(p));
+          const decPara = paras.find(p => /(?:je retiens|indication|pas d['’]indication|programm[ée]|envisag[ée]|contr[ôo]le|scanner|irm|t[ée]l[ée]consultation|r[ée][ée]valuation|avis )/i.test(p)) || paras[paras.length - 1];
+          if (decPara) {
+            return withIppSuffix(decPara.replace(/\\s+/g, " ").trim());
+          }
+        }
+      }
       if (ev.category === "acte" || ev.category === "biopsie") {
         const gType = detectCroGestureType(ev, prof, sEntry);
         const isOnco = isOncologicContext(ev, prof, sEntry);
