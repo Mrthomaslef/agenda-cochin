@@ -2970,7 +2970,7 @@ html_template = """<!DOCTYPE html>
         if (ptrSvg) ptrSvg.style.transform = "";
       }
       try {
-        const CURRENT_BUILD_ID = "v88"; /*__APP_BUILD_ID:v88__*/
+        const CURRENT_BUILD_ID = "v89"; /*__APP_BUILD_ID:v89__*/
         // 1. Vérifier en parallèle si une nouvelle version de l'app est publiée (sans cache)
         const htmlRefreshPromise = fetch("./index.html?_t=" + Date.now(), { cache: "no-store" })
           .then(r => r.ok ? r.text() : null)
@@ -3150,8 +3150,21 @@ html_template = """<!DOCTYPE html>
       if (cloudSuivi && typeof cloudSuivi === "object") {
         suiviBlocMap = Object.assign({}, cloudSuivi, localMap);
         for (const k of Object.keys(cloudSuivi)) {
-          if (cloudSuivi[k] && (!localMap[k] || (cloudSuivi[k].updated_at && (!localMap[k].updated_at || cloudSuivi[k].updated_at >= localMap[k].updated_at)))) {
+          const tCloud = Date.parse((cloudSuivi[k] && cloudSuivi[k].updated_at) || "") || 0;
+          const tLocal = Date.parse((localMap[k] && localMap[k].updated_at) || "") || 0;
+          if (cloudSuivi[k] && (!localMap[k] || (tCloud && (!tLocal || tCloud >= tLocal)))) {
             suiviBlocMap[k] = cloudSuivi[k];
+          } else if (cloudSuivi[k] && suiviBlocMap[k]) {
+            // Copie locale plus récente : on garde ses notes, mais on y ajoute les CR dictés déposés
+            // par le Mac mini (« — CR de consultation dicté … — ») qu'elle n'a pas encore (30/11 : CR Pavlovic invisible).
+            const cloudCs = String(cloudSuivi[k].suivi_cs || "");
+            let localCs = String(suiviBlocMap[k].suivi_cs || "");
+            const blocs = cloudCs.split(/(?=— CR de consultation dicté)/).filter(b => b.startsWith("— CR de consultation dicté"));
+            const manquants = blocs.filter(b => !localCs.includes(b.split("\\n")[0]));
+            if (manquants.length) {
+              localCs = (localCs.trim() ? localCs.trim() + "\\n\\n" : "") + manquants.map(b => b.trim()).join("\\n\\n");
+              suiviBlocMap[k] = Object.assign({}, suiviBlocMap[k], { suivi_cs: localCs });
+            }
           }
           // Le marqueur « CR validé » vient toujours du serveur, même si la copie locale est plus récente.
           if (cloudSuivi[k] && cloudSuivi[k].cr_valide && suiviBlocMap[k] && !suiviBlocMap[k].cr_valide) {
