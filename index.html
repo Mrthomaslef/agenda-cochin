@@ -3129,33 +3129,63 @@
     let suiviFilter = "done";
     let suiviBlocMap = {};
 
+    // Renvois courts écrits dans le Google Sheet à la place d'un CR dicté complet
+    // (« CR CS 30/11 dicté · voir app / Comptes_Rendus », « CR CS 16/11 validé · voir onglet Comptes_Rendus »).
+    // Ils ne doivent jamais écraser le vrai CR dicté ni s'injecter comme annotation clinique dans un CR.
+    function isSheetSuiviPlaceholderLine(line) {
+      const s = String(line || "").trim();
+      if (!s) return false;
+      return /^(?:CR\s+(?:CS|consultation)\b[^\n]*(?:voir\s+(?:app|onglet)|Comptes[_ ]Rendus)|voir\s+app\s*\/\s*Comptes[_ ]Rendus)/i.test(s);
+    }
+
+    function stripSheetSuiviPlaceholders(txt) {
+      return String(txt || "")
+        .split(/\r?\n/)
+        .filter(line => !isSheetSuiviPlaceholderLine(line))
+        .join("\n")
+        .replace(/^\n+|\n+$/g, "")
+        .trim();
+    }
+
     function loadSuiviBlocMap(cloudSuivi) {
       let localMap = {};
       try {
         localMap = JSON.parse(localStorage.getItem(STORAGE_SUIVI_KEY) || "{}");
       } catch (e) {}
+      for (const k of Object.keys(localMap)) {
+        if (localMap[k] && typeof localMap[k].suivi_cs === "string") {
+          const cleaned = stripSheetSuiviPlaceholders(localMap[k].suivi_cs);
+          if (cleaned !== localMap[k].suivi_cs) {
+            localMap[k] = Object.assign({}, localMap[k], { suivi_cs: cleaned });
+          }
+        }
+      }
       if (cloudSuivi && typeof cloudSuivi === "object") {
         suiviBlocMap = Object.assign({}, cloudSuivi, localMap);
         for (const k of Object.keys(cloudSuivi)) {
-          const tCloud = Date.parse((cloudSuivi[k] && cloudSuivi[k].updated_at) || "") || 0;
+          const cloudCleanCs = stripSheetSuiviPlaceholders(cloudSuivi[k] && cloudSuivi[k].suivi_cs);
+          const cloudEntry = cloudSuivi[k] ? Object.assign({}, cloudSuivi[k], { suivi_cs: cloudCleanCs }) : cloudSuivi[k];
+          const tCloud = Date.parse((cloudEntry && cloudEntry.updated_at) || "") || 0;
           const tLocal = Date.parse((localMap[k] && localMap[k].updated_at) || "") || 0;
-          if (cloudSuivi[k] && (!localMap[k] || (tCloud && (!tLocal || tCloud >= tLocal)))) {
-            suiviBlocMap[k] = cloudSuivi[k];
-          } else if (cloudSuivi[k] && suiviBlocMap[k]) {
+          if (cloudEntry && (!localMap[k] || (tCloud && (!tLocal || tCloud >= tLocal)))) {
+            suiviBlocMap[k] = cloudEntry;
+          } else if (cloudEntry && suiviBlocMap[k]) {
             // Copie locale plus récente : on garde ses notes, mais on y ajoute les CR dictés déposés
             // par le Mac mini (« — CR de consultation dicté … — ») qu'elle n'a pas encore (30/11 : CR Pavlovic invisible).
-            const cloudCs = String(cloudSuivi[k].suivi_cs || "");
-            let localCs = String(suiviBlocMap[k].suivi_cs || "");
+            const cloudCs = String(cloudEntry.suivi_cs || "");
+            let localCs = stripSheetSuiviPlaceholders(suiviBlocMap[k].suivi_cs || "");
             const blocs = cloudCs.split(/(?=— CR de consultation dicté)/).filter(b => b.startsWith("— CR de consultation dicté"));
             const manquants = blocs.filter(b => !localCs.includes(b.split("\n")[0]));
             if (manquants.length) {
               localCs = (localCs.trim() ? localCs.trim() + "\n\n" : "") + manquants.map(b => b.trim()).join("\n\n");
               suiviBlocMap[k] = Object.assign({}, suiviBlocMap[k], { suivi_cs: localCs });
+            } else if (localCs !== String(suiviBlocMap[k].suivi_cs || "")) {
+              suiviBlocMap[k] = Object.assign({}, suiviBlocMap[k], { suivi_cs: localCs });
             }
           }
           // Le marqueur « CR validé » vient toujours du serveur, même si la copie locale est plus récente.
-          if (cloudSuivi[k] && cloudSuivi[k].cr_valide && suiviBlocMap[k] && !suiviBlocMap[k].cr_valide) {
-            suiviBlocMap[k] = Object.assign({}, suiviBlocMap[k], { cr_valide: cloudSuivi[k].cr_valide });
+          if (cloudEntry && cloudEntry.cr_valide && suiviBlocMap[k] && !suiviBlocMap[k].cr_valide) {
+            suiviBlocMap[k] = Object.assign({}, suiviBlocMap[k], { cr_valide: cloudEntry.cr_valide });
           }
         }
         try {
@@ -3176,41 +3206,51 @@
       const fallbackKey = `${ev.isoDate || "nodate"}_${normName(ev.patient)}`;
       const patNorm = normName(ev.patient);
       const stored = suiviBlocMap[k] || suiviBlocMap[fallbackKey] || {};
+      const storedSuiviCs = stripSheetSuiviPlaceholders(stored.suivi_cs || "");
 
       let patMat = ev.sheetMateriel || "";
       let patRem = ev.sheetRemarquesSuivi || "";
       let patAna = ev.sheetAnapath || "";
-      let patSuiviCs = ev.sheetSuiviCs || "";
+      let patSuiviCs = stripSheetSuiviPlaceholders(ev.sheetSuiviCs || "");
 
       if (patNorm) {
+        // Priorité à suiviBlocMap (contient les CR de consultation dictés complets) avant les colonnes courtes du Sheet
+        const patEntries = Object.values(suiviBlocMap)
+          .filter(v => v && (normName(v.patient_name) === patNorm || String(v.suivi_key || "").split("_")[1] === patNorm))
+          .sort((x, y) => String(y.updated_at || "").localeCompare(String(x.updated_at || "")));
+        for (const val of patEntries) {
+          if (!patMat && val.materiel) patMat = val.materiel;
+          if (!patRem && val.remarques) patRem = val.remarques;
+          if (!patAna && val.anapath) patAna = val.anapath;
+          const vScs = stripSheetSuiviPlaceholders(val.suivi_cs || "");
+          if (vScs && (!patSuiviCs || (/—\s*CR de consultation dicté/i.test(vScs) && !/—\s*CR de consultation dicté/i.test(patSuiviCs)))) {
+            patSuiviCs = vScs;
+          }
+        }
         for (const b of (appData.Biopsies || [])) {
           if (normName(b["Identité Patient"]) === patNorm) {
             if (!patMat && b["Matériel utilisé"]) patMat = b["Matériel utilisé"];
             if (!patRem && (b["Remarques (Bloc)"] || b["Remarques & Suivi"])) patRem = b["Remarques (Bloc)"] || b["Remarques & Suivi"];
             if (!patAna && b["Anatomopathologie"]) patAna = b["Anatomopathologie"];
-            if (!patSuiviCs && b["Suivi (CS de suivi)"]) patSuiviCs = b["Suivi (CS de suivi)"];
+            const bScs = stripSheetSuiviPlaceholders(b["Suivi (CS de suivi)"] || "");
+            if (!patSuiviCs && bScs) patSuiviCs = bScs;
           }
         }
         for (const a of (appData.actes || [])) {
           if (normName(a["Identité Patient"]) === patNorm) {
             if (!patMat && a["Matériel utilisé"]) patMat = a["Matériel utilisé"];
             if (!patRem && (a["Remarques (Bloc)"] || a["Remarques & Suivi"])) patRem = a["Remarques (Bloc)"] || a["Remarques & Suivi"];
-            if (!patSuiviCs && a["Suivi (CS de suivi)"]) patSuiviCs = a["Suivi (CS de suivi)"];
+            const aScs = stripSheetSuiviPlaceholders(a["Suivi (CS de suivi)"] || "");
+            if (!patSuiviCs && aScs) patSuiviCs = aScs;
           }
         }
         for (const c of (appData.Consultations || [])) {
           if (normName(c["Identité Patient"]) === patNorm) {
-            if (!patSuiviCs && c["Remarques de suivi"]) patSuiviCs = c["Remarques de suivi"];
+            const cScs = stripSheetSuiviPlaceholders(c["Remarques de suivi"] || "");
+            if (cScs && (!patSuiviCs || (/—\s*CR de consultation dicté/i.test(cScs) && !/—\s*CR de consultation dicté/i.test(patSuiviCs)))) {
+              patSuiviCs = cScs;
+            }
           }
-        }
-        const patEntries = Object.values(suiviBlocMap)
-          .filter(v => v && normName(v.patient_name) === patNorm)
-          .sort((x, y) => String(y.updated_at || "").localeCompare(String(x.updated_at || "")));
-        for (const val of patEntries) {
-          if (!patMat && val.materiel) patMat = val.materiel;
-          if (!patRem && val.remarques) patRem = val.remarques;
-          if (!patAna && val.anapath) patAna = val.anapath;
-          if (!patSuiviCs && val.suivi_cs) patSuiviCs = val.suivi_cs;
         }
       }
 
@@ -3218,7 +3258,7 @@
         materiel: stored.materiel !== undefined && stored.materiel !== "" ? stored.materiel : patMat,
         remarques: stored.remarques !== undefined && stored.remarques !== "" ? stored.remarques : patRem,
         anapath: stored.anapath !== undefined && stored.anapath !== "" ? stored.anapath : patAna,
-        suivi_cs: stored.suivi_cs !== undefined && stored.suivi_cs !== "" ? stored.suivi_cs : patSuiviCs,
+        suivi_cs: storedSuiviCs !== "" ? storedSuiviCs : patSuiviCs,
         cr_valide: stored.cr_valide || "",
         updated_at: stored.updated_at || ""
       };
@@ -3242,7 +3282,7 @@
       const materiel = matEl ? matEl.value.trim() : "";
       const remarques = remEl ? remEl.value.trim() : "";
       const anapath = anaEl ? anaEl.value.trim() : "";
-      const suivi_cs = scsEl ? scsEl.value.trim() : "";
+      const suivi_cs = stripSheetSuiviPlaceholders(scsEl ? scsEl.value.trim() : "");
       let meta = {};
       try {
         meta = JSON.parse(decodeURIComponent(encodedMeta));
@@ -3265,12 +3305,16 @@
       };
       const patNorm = normName(meta.patient);
       if (patNorm) {
+        const nextHasDicte = /—\s*CR de consultation dicté/i.test(suivi_cs);
         for (const vMap of Object.values(suiviBlocMap)) {
           if (vMap && normName(vMap.patient_name) === patNorm) {
             vMap.materiel = materiel;
             vMap.remarques = remarques;
             vMap.anapath = anapath;
-            vMap.suivi_cs = suivi_cs;
+            const prevHasDicte = /—\s*CR de consultation dicté/i.test(String(vMap.suivi_cs || ""));
+            if (vMap.suivi_key === suiviKey || !prevHasDicte || nextHasDicte) {
+              vMap.suivi_cs = suivi_cs;
+            }
             vMap.updated_at = entry.updated_at;
           }
         }
@@ -5851,9 +5895,11 @@
 
       // 2. Analyse combinée des annotations saisies dans Remarques et Suivi CS (le champ Matériel est volontairement ignoré)
       const rawBlocks = [];
-      if (sEntry.remarques && sEntry.remarques.trim()) rawBlocks.push(sEntry.remarques.trim());
-      // Les CR dictés (Écoute intelligente) ne sont jamais découpés en annotations : ils sont repris tels quels.
-      const suiviSansDictes = String(sEntry.suivi_cs || "").split(/—\s*CR de consultation dicté/)[0].trim();
+      if (sEntry.remarques && sEntry.remarques.trim()) rawBlocks.push(stripSheetSuiviPlaceholders(sEntry.remarques.trim()));
+      // Les CR dictés (Écoute intelligente) et renvois Sheet ne sont jamais découpés en annotations : ils sont repris tels quels.
+      const suiviSansDictes = stripSheetSuiviPlaceholders(
+        String(sEntry.suivi_cs || "").split(/—\s*CR de consultation dicté/)[0]
+      );
       if (suiviSansDictes) rawBlocks.push(suiviSansDictes);
 
       const seenClauses = new Set();
@@ -5861,7 +5907,7 @@
         const parts = String(block).split(/(?:\r?\n|[.;])+/);
         for (const rawPart of parts) {
           const trimmedRaw = rawPart.trim();
-          if (!trimmedRaw) continue;
+          if (!trimmedRaw || isSheetSuiviPlaceholderLine(trimmedRaw)) continue;
 
           // Détecter les préfixes explicites tapés par l'opérateur
           const isExplicitComp = /^\s*(?:complications?|incidents?|événements?\s+indésirables?)\s*[:\-–]/i.test(trimmedRaw);
@@ -5910,6 +5956,102 @@
         }
       }
       return result;
+    }
+
+    function extractDictatedCrBlocks(rawText, fallbackIsoDate) {
+      const txt = String(rawText || "");
+      if (!/—\s*CR de consultation dicté/i.test(txt)) return [];
+      const parts = txt.split(/(?=—\s*CR de consultation dicté[^\n]*—)/i);
+      const out = [];
+      for (const p of parts) {
+        const mHdr = p.match(/^—\s*CR de consultation dicté([^\n]*)—\s*([\s\S]*)$/i);
+        if (!mHdr) continue;
+        const metaHdr = mHdr[1] || "";
+        const body = (mHdr[2] || "").trim();
+        if (!body) continue;
+        let dateIso = String(fallbackIsoDate || "").slice(0, 10);
+        const mDate = metaHdr.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+        if (mDate) dateIso = `${mDate[3]}-${mDate[2]}-${mDate[1]}`;
+        const mTime = metaHdr.match(/(\d{1,2})h(\d{2})/i);
+        const sortKey = `${dateIso || "0000-00-00"}_${mTime ? mTime[1].padStart(2, "0") + mTime[2] : "0000"}`;
+        out.push({ dateIso, sortKey, body });
+      }
+      return out;
+    }
+
+    function classifyDictatedCrKind(body) {
+      const s = String(body || "");
+      const hasPreopDecision = /(?:est retenue?|je retiens l['’]indication|accepte l['’]intervention|accepte cette prise en charge|je lui explique le déroulement du geste|envisagée le|programmée (?:le|sous)|indication d['’]un(?:e)?\s+(?:cryo|radiofréquence|cimento|vissage|biopsie|infiltration|électrochimio))/i.test(s);
+      const hasPostopSuivi = /(?:consultation(?: téléphonique)? de suivi|suivi post-thérapeutique|(?:un|deux|trois|\d+)\s+mois après (?:la |le |l['’])|dans les suites (?:de |du |d['’])[^.\n]*(?:réalisé|alcoolisation|cimento|cryo|radiofréquence|vissage|ablation)|après ablation d['’]une)/i.test(s);
+      if (hasPreopDecision && !hasPostopSuivi) return "preop";
+      if (hasPostopSuivi && !hasPreopDecision) return "suivi";
+      if (hasPreopDecision && hasPostopSuivi) return "preop";
+      return "unknown";
+    }
+
+    function findDictatedConsultationCr(ev, mode, sEntry) {
+      if (mode !== "preop" && mode !== "suivi") return "";
+      const patNorm = normName(ev && ev.patient);
+      const blocks = [];
+      const seen = new Set();
+      const addFrom = (rawText, fallbackIso) => {
+        for (const b of extractDictatedCrBlocks(rawText, fallbackIso)) {
+          const sig = `${b.dateIso}|${b.body.slice(0, 120)}`;
+          if (seen.has(sig)) continue;
+          seen.add(sig);
+          blocks.push(b);
+        }
+      };
+
+      if (sEntry && sEntry.suivi_cs) {
+        addFrom(sEntry.suivi_cs, ev && ev.category === "cs" ? ev.isoDate : "");
+      }
+      if (patNorm) {
+        for (const [k, v] of Object.entries(suiviBlocMap || {})) {
+          if (!v || !v.suivi_cs) continue;
+          const vPat = normName(v.patient_name || "");
+          const keyPat = String(k).split("_")[1] || "";
+          if (vPat === patNorm || keyPat === patNorm) {
+            const keyIso = /^\d{4}-\d{2}-\d{2}/.test(k) ? k.slice(0, 10) : (v.iso_date || "");
+            addFrom(v.suivi_cs, keyIso);
+          }
+        }
+        for (const c of (appData.Consultations || [])) {
+          if (normName(c["Identité Patient"]) === patNorm && c["Remarques de suivi"]) {
+            const cIso = parseFrDateToIso(c["Date"]) || "";
+            addFrom(c["Remarques de suivi"], cIso);
+          }
+        }
+      }
+      if (!blocks.length) return "";
+      blocks.sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+
+      if (ev && ev.category === "cs") {
+        const sameDate = ev.isoDate ? blocks.filter(b => b.dateIso === ev.isoDate) : [];
+        const picked = sameDate.length ? sameDate[sameDate.length - 1] : blocks[blocks.length - 1];
+        return picked.body;
+      }
+
+      const isAvis = Boolean(ev && ev.source === "avis");
+      const evIso = (!isAvis && ev && ev.isoDate && /^\d{4}-\d{2}-\d{2}$/.test(ev.isoDate)) ? ev.isoDate : "";
+      if (mode === "preop") {
+        const cands = blocks.filter(b => {
+          if (evIso && b.dateIso) return b.dateIso <= evIso;
+          return classifyDictatedCrKind(b.body) !== "suivi";
+        });
+        const preopCands = cands.filter(b => classifyDictatedCrKind(b.body) !== "suivi");
+        const list = preopCands.length ? preopCands : cands;
+        return list.length ? list[list.length - 1].body : "";
+      }
+      if (mode === "suivi") {
+        const cands = blocks.filter(b => {
+          const kind = classifyDictatedCrKind(b.body);
+          if (evIso && b.dateIso) return b.dateIso > evIso && kind !== "preop";
+          return kind === "suivi";
+        });
+        return cands.length ? cands[cands.length - 1].body : "";
+      }
+      return "";
     }
 
     function findPatientInterventionDateAndAnesth(ev, prof) {
@@ -5964,18 +6106,17 @@
         .replace(/\n+\s*Dr\.?\s+T(?:homas|\.)?\s+Lef[eè]vre[^\n]*\s*$/i, "")
         .trim();
       // Consultation dictée (Écoute intelligente) : le CR dicté, déjà rédigé selon la trame habituelle, prime
-      // sur la trame générique (sauf lettre personnalisée du Dr Lefevre pour ce mode).
+      // sur la trame générique (sauf lettre personnalisée du Dr Lefevre pour ce mode) — sur la fiche CS comme sur l'acte/biopsie.
       // Consultation : la lettre validée (pré-op ou suivi) est rendue quel que soit le mode affiché.
       if ((mode === "preop" || mode === "suivi") && ev.category === "cs") {
         const lettre = mode === "suivi" ? (prof.customSuiviBody || prof.customPreopBody) : (prof.customPreopBody || prof.customSuiviBody);
         if (lettre) return stripTrailingSig(String(lettre).replace("__DDN_CLAUSE__", ""));
       }
       const hasCustomForMode = (mode === "preop" && prof.customPreopBody) || (mode === "suivi" && prof.customSuiviBody);
-      if ((mode === "preop" || mode === "suivi") && ev.category === "cs" && !hasCustomForMode) {
-        const dictes = String((sEntry && sEntry.suivi_cs) || "").split(/—\s*CR de consultation dicté[^\n]*—/).slice(1);
-        const dernier = dictes.length ? dictes[dictes.length - 1].trim() : "";
-        if (dernier) {
-          return stripTrailingSig(dernier);
+      if ((mode === "preop" || mode === "suivi") && !hasCustomForMode) {
+        const dicteBody = findDictatedConsultationCr(ev, mode, sEntry);
+        if (dicteBody) {
+          return stripTrailingSig(dicteBody);
         }
       }
       const ageAccord = prof.fem ? "âgée" : "âgé";
@@ -6408,6 +6549,7 @@
         isoDate: ev.isoDate,
         dateStr: ev.dateStr,
         category: ev.category,
+        source: ev.source || "",
         title: ev.title,
         remarques: ev.remarques,
         catActe: ev.catActe
@@ -7347,8 +7489,11 @@
         if (s.includes(" -> ")) return s.replace(" -> ", ` (IPP ${ippClean}) -> `);
         return `${s} (IPP ${ippClean})`;
       };
-      // Les CR dictés (Écoute intelligente) ne sont pas des consignes secrétariat : seules les notes saisies à la main comptent.
-      const customNote = [String(sEntry.suivi_cs || "").split(/—\s*CR de consultation dicté/)[0], sEntry.remarques]
+      // Les CR dictés (Écoute intelligente) et renvois Sheet ne sont pas des consignes secrétariat : seules les notes saisies à la main comptent.
+      const customNote = [
+        stripSheetSuiviPlaceholders(String(sEntry.suivi_cs || "").split(/—\s*CR de consultation dicté/)[0]),
+        stripSheetSuiviPlaceholders(sEntry.remarques || "")
+      ]
         .map(x => String(x || "").trim())
         .filter(Boolean)
         .join(" • ");
@@ -7786,6 +7931,7 @@
         ipp: a["N° Dossier / IPP"] || "",
         isoDate: meta.rawIso || "",
         category: /biopsie/i.test(String(a["Motif de l'avis / Question clinique"] || "") + " " + String(a["Décision & Suite donnée"] || "")) ? "biopsie" : "acte",
+        source: "avis",
         title: a["Motif de l'avis / Question clinique"] || "Demande d'avis"
       };
       return `
