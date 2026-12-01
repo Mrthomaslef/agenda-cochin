@@ -462,6 +462,17 @@ BASELINE_ENTRIES = [
         "building": "Bâtiment Ollier",
     },
     {
+        "id": "tel-ortho-netsarc",
+        "category": "Services Partenaires (Ortho, Rhumato, Anesth, Anapath)",
+        "name": "RCP Sarcomes NetSarc+ — Sandra LARRÈDE (ARC Cancérologie & Orthopédie)",
+        "role": "Attachée de recherche clinique (PhD), Réseau National Sarcomes NetSarc+ • Bureau de recherche clinique (5e étage)",
+        "poste": "12246",
+        "phone": "01 58 41 22 46",
+        "fax": "01 58 41 19 29",
+        "email": "sandra.larrede@aphp.fr",
+        "building": "Bâtiment Copernic (5e étage — Port-Royal)",
+    },
+    {
         "id": "tel-rhumato-allanore",
         "category": "Services Partenaires (Ortho, Rhumato, Anesth, Anapath)",
         "name": "Service de Rhumatologie (Pr Y. ALLANORE — Mme Canvel / Dr E. KOUMAKIS / Dr H. Hajji / Dr J. Pariselle / Dr A. Raymond)",
