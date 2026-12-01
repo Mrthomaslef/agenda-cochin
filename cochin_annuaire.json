@@ -803,6 +803,17 @@
     "building": "Hôpital Cochin"
   },
   {
+    "id": "tel-dsi-legall",
+    "category": "Laboratoires, Pharmacie & Administration (DAM)",
+    "name": "DSI / Informatique Imagerie & PACS — Gwénaëlle LE GALL",
+    "role": "Cheffe de Projets Informatiques DSI (Domaine Médico-Technique & Administratif — PACS CCH/HTD/NCK)",
+    "poste": "11285",
+    "phone": "01 58 41 12 85",
+    "fax": "",
+    "email": "gwenaelle.legall@aphp.fr",
+    "building": "Hôpital Cochin — DSI"
+  },
+  {
     "id": "tel-standard",
     "category": "Laboratoires, Pharmacie & Administration (DAM)",
     "name": "Standard Général Hôpital Cochin",
