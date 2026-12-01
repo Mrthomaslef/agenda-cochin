@@ -2970,7 +2970,7 @@ html_template = """<!DOCTYPE html>
         if (ptrSvg) ptrSvg.style.transform = "";
       }
       try {
-        const CURRENT_BUILD_ID = "v91"; /*__APP_BUILD_ID:v91__*/
+        const CURRENT_BUILD_ID = "v92"; /*__APP_BUILD_ID:v92__*/
         // 1. Vérifier en parallèle si une nouvelle version de l'app est publiée (sans cache)
         const htmlRefreshPromise = fetch("./index.html?_t=" + Date.now(), { cache: "no-store" })
           .then(r => r.ok ? r.text() : null)
@@ -7504,6 +7504,12 @@ html_template = """<!DOCTYPE html>
         if (s.includes(" -> ")) return s.replace(" -> ", ` (IPP ${ippClean}) -> `);
         return `${s} (IPP ${ippClean})`;
       };
+      const isActeEv = (ev.category === "acte" || ev.category === "biopsie");
+      const hasPostOpSecAction = Boolean(prof.secAction && (prof.customCroBody || prof._croUpdated));
+      const isStalePreopSecAction = Boolean(
+        isActeEv && prof.secAction && !hasPostOpSecAction &&
+        /(?:d[ée]j[àa]\s+programm[ée]|venir accompagn[ée]|apporter le bilan|bilan sanguin|arr[êe]t de l['’]aspirine|avant le geste|convocation|programmer une (?:cryo|radiofr|infiltration|cimento))/i.test(prof.secAction)
+      );
       // Les CR dictés (Écoute intelligente) et renvois Sheet ne sont pas des consignes secrétariat : seules les notes saisies à la main comptent.
       const customNote = [
         stripSheetSuiviPlaceholders(String(sEntry.suivi_cs || "").split(/—\\s*CR de consultation dicté/)[0]),
@@ -7512,10 +7518,13 @@ html_template = """<!DOCTYPE html>
         .map(x => String(x || "").trim())
         .filter(Boolean)
         .join(" • ");
+      if (isActeEv && hasPostOpSecAction) {
+        return withIppSuffix(prof.secAction);
+      }
       if (customNote) {
         return withIppSuffix(customNote);
       }
-      if (prof.secAction) {
+      if (prof.secAction && !isStalePreopSecAction) {
         return withIppSuffix(prof.secAction);
       }
       if (ev.category === "cs") {
