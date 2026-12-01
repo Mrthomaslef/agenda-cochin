@@ -527,12 +527,12 @@
   {
     "id": "tel-med-interne",
     "category": "Services Partenaires (Ortho, Rhumato, Anesth, Anapath)",
-    "name": "Service de Médecine Interne (Pr L. MOUTHON / Pr B. TERRIER)",
-    "role": "Secrétariat 12103 • Pr B. Terrier : 11461 • DECT Garde : 18184",
-    "poste": "12103 / 11461 / DECT 18184",
+    "name": "Service de Médecine Interne (Pr L. MOUTHON / Pr B. TERRIER / Dr P. COHEN)",
+    "role": "Secrétariat 12103 • Pr B. Terrier : 11461 • Dr P. Cohen : 11442 • DECT Garde : 18184",
+    "poste": "12103 / 11461 / 11442 / DECT 18184",
     "phone": "01 58 41 21 03",
     "fax": "01 58 41 15 79 / 01 58 41 14 50",
-    "email": "benjamin.terrier@aphp.fr / luc.mouthon@aphp.fr",
+    "email": "benjamin.terrier@aphp.fr / luc.mouthon@aphp.fr / pascal.cohen@aphp.fr",
     "building": "Hôpital Cochin"
   },
   {
