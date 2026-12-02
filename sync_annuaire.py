@@ -416,6 +416,17 @@ BASELINE_ENTRIES = [
         "email": "anthony.dohan@aphp.fr / maxime.barat@aphp.fr / marie.masson@aphp.fr / Interventionnel.pariscentre.cch@aphp.fr",
         "building": "Bâtiment Achard — Hôpital Cochin",
     },
+    {
+        "id": "tel-radio-a-dupuis",
+        "category": "Radiologie B — Équipe Médicale (Chefs & Seniors)",
+        "name": "Dr Michel DUPUIS (Radiologie A — Imagerie Thoracique & Urologique)",
+        "role": "Praticien Hospitalier (PH), Radiologue — Service de Radiologie A (Imagerie thoracique et urologique diagnostique)",
+        "poste": "13420",
+        "phone": "01 58 41 34 20",
+        "fax": "",
+        "email": "michel.dupuis@aphp.fr",
+        "building": "Service de Radiologie A — Hôpital Cochin",
+    },
     # --- SERVICES PARTENAIRES (ORTHO, RHUMATO, ANESTH, ANAPATH, URGENCES) ---
     {
         "id": "tel-ortho-biau",
@@ -574,9 +585,9 @@ BASELINE_ENTRIES = [
     {
         "id": "tel-onco-thorax",
         "category": "Services Partenaires (Ortho, Rhumato, Anesth, Anapath)",
-        "name": "Oncologie Thoracique & Pneumologie (Dr J. SLOMKA / Dr S. CHELABI / Programmation)",
-        "role": "DECT Dr J. Slomka : 14352 (Secr. 12349) • HDS Onco Thoracique (Dr S. Chelabi — Unité Y. Pouzin : Secr. 13099) • Poste de soins HDS : 12154 • Prog. HDS : 12168 (Fax 12977) • Prog. HC : 12377 / 12159 (Fax 12352 / 12365)",
-        "poste": "DECT 14352 / 12349 / 13099 / 12154 / 12168",
+        "name": "Oncologie Thoracique & Pneumologie (Pr N. ROCHE / Dr J. SLOMKA / Dr S. CHELABI / Programmation)",
+        "role": "Pneumologie Pr Roche (Secr. Mme Provenchère : 12153 / 01 58 41 21 53 • Chrétien Rouge : 14425 / 18587) • DECT Dr J. Slomka : 14352 (Secr. 12349) • HDS Onco Thoracique (Dr S. Chelabi — Unité Y. Pouzin : Secr. 13099) • Poste de soins HDS : 12154 • Prog. HDS : 12168 (Fax 12977) • Prog. HC : 12377 / 12159 (Fax 12352 / 12365)",
+        "poste": "12153 / 14425 / 18587 / DECT 14352 / 12349 / 13099 / 12154 / 12168",
         "phone": "01 58 41 23 49",
         "fax": "01 58 41 23 85 / 01 58 41 22 60",
         "email": "jeremy.slomka@aphp.fr / samy.chelabi@aphp.fr / programmation.pneumologie.cch@aphp.fr",
