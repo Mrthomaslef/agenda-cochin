@@ -437,6 +437,17 @@
     "building": "Bâtiment Ollier"
   },
   {
+    "id": "tel-ortho-hamadouche",
+    "category": "Services Partenaires (Ortho, Rhumato, Anesth, Anapath)",
+    "name": "Chirurgie Orthopédique — Pr Moussa HAMADOUCHE & Dr CASABIANCA (Mme Émilie Outhier)",
+    "role": "Secrétariat Pr M. Hamadouche, Dr Casabianca & DU Pathologie de la Hanche : 13027",
+    "poste": "13027",
+    "phone": "01 58 41 30 27",
+    "fax": "",
+    "email": "emilie.masse@aphp.fr / moussa.hamadouche@aphp.fr",
+    "building": "Bâtiment Ollier"
+  },
+  {
     "id": "tel-ortho-netsarc",
     "category": "Services Partenaires (Ortho, Rhumato, Anesth, Anapath)",
     "name": "RCP Sarcomes NetSarc+ — Sandra LARRÈDE (ARC Cancérologie & Orthopédie)",
@@ -450,12 +461,12 @@
   {
     "id": "tel-rhumato-allanore",
     "category": "Services Partenaires (Ortho, Rhumato, Anesth, Anapath)",
-    "name": "Service de Rhumatologie (Pr Y. ALLANORE — Mme Canvel / Dr E. KOUMAKIS / Dr H. Hajji / Dr J. Pariselle / Dr A. Raymond)",
-    "role": "Secrétariat Rhumatologie A/B (12606 / 12619) • Hospit Trad. : Dr A. Raymond (DECT 12500 / Secr. Mme A. Coche : 12559, Fax 12624) • HDS Rhumato / Secr. Dr H. Hajji : 13173 • CRMR MOC & Métabolisme Ca/P (Dr E. Koumakis / ARC Mme A. Camara : 13429)",
+    "name": "Service de Rhumatologie (Pr Y. ALLANORE — Mme Canvel / Dr E. KOUMAKIS / Dr J. HERROU / Dr H. Hajji / Dr J. Pariselle / Dr A. Raymond)",
+    "role": "Secrétariat Rhumatologie A/B (12606 / 12619 — Mme Canvel : Dr J. Herrou) • Hospit Trad. : Dr A. Raymond (DECT 12500 / Secr. Mme A. Coche : 12559, Fax 12624) • HDS Rhumato / Secr. Dr H. Hajji : 13173 • CRMR MOC & Métabolisme Ca/P (Dr E. Koumakis / ARC Mme A. Camara : 13429)",
     "poste": "12606 / 12619 / 12559 / DECT 12500 / 13173 / 13429",
     "phone": "01 58 41 26 06",
     "fax": "01 58 41 40 97 / 01 58 41 26 24",
-    "email": "yannick.allanore@aphp.fr / eugenie.koumakis@aphp.fr / aicha.camara@aphp.fr / haifa.hajji@aphp.fr / juliette.pariselle@aphp.fr / anna.raymond@aphp.fr",
+    "email": "yannick.allanore@aphp.fr / eugenie.koumakis@aphp.fr / julia.herrou@aphp.fr / aicha.camara@aphp.fr / haifa.hajji@aphp.fr / juliette.pariselle@aphp.fr / anna.raymond@aphp.fr",
     "building": "Bâtiment Achard / Hardy"
   },
   {
