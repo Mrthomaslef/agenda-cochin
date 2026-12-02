@@ -585,12 +585,12 @@ BASELINE_ENTRIES = [
     {
         "id": "tel-hemato-clin",
         "category": "Services Partenaires (Ortho, Rhumato, Anesth, Anapath)",
-        "name": "Service d'Hématologie Clinique (Dr S. Knapp / Dr A. Fernandez • Secr. Mme V. Kerouaz)",
-        "role": "Dr A. Fernandez (CCA) : 15256 (01 58 41 52 56) • Secrétariat Hématologie Clinique : 12130 / 13919 / 12110",
+        "name": "Service d'Hématologie Clinique (Dr S. Knapp / Dr A. Fernandez / Dr A.-L. Roupie • Secr. Mme V. Kerouaz)",
+        "role": "Dr A. Fernandez (CCA) : 15256 (01 58 41 52 56) • Dr A.-L. Roupie (CCA) • Secrétariat Hématologie Clinique : 12130 / 13919 (Mme V. Kerouaz) / 12110",
         "poste": "15256 / 12130 / 13919 / 12110",
         "phone": "01 58 41 21 30",
         "fax": "",
-        "email": "silene.knapp@aphp.fr / alexis.fernandez@aphp.fr",
+        "email": "silene.knapp@aphp.fr / alexis.fernandez@aphp.fr / annelaure.roupie@aphp.fr",
         "building": "Hôpital Cochin",
     },
     {
