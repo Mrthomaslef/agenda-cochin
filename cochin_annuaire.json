@@ -448,6 +448,17 @@
     "building": "Bâtiment Ollier"
   },
   {
+    "id": "tel-ortho-freiha",
+    "category": "Services Partenaires (Ortho, Rhumato, Anesth, Anapath)",
+    "name": "Chirurgie Orthopédique & Oncologique — Dr Kinan FREIHA (Mme Jessica Alexandre)",
+    "role": "Assistant Spécialiste (Ortho, Onco & Traumatologie) • Secrétariat Mme Jessica Alexandre : 13102",
+    "poste": "13102",
+    "phone": "01 58 41 31 02",
+    "fax": "",
+    "email": "kinan.freiha@aphp.fr / jessica.alexandre@aphp.fr",
+    "building": "Bâtiment Ollier"
+  },
+  {
     "id": "tel-ortho-netsarc",
     "category": "Services Partenaires (Ortho, Rhumato, Anesth, Anapath)",
     "name": "RCP Sarcomes NetSarc+ — Sandra LARRÈDE (ARC Cancérologie & Orthopédie)",
