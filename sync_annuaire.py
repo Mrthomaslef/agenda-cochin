@@ -574,13 +574,13 @@ BASELINE_ENTRIES = [
     {
         "id": "tel-urgences-hucd",
         "category": "Services Partenaires (Ortho, Rhumato, Anesth, Anapath)",
-        "name": "Urgences / HUCD Cochin — SOS Rachis (Dr François LECOMTE)",
-        "role": "Hospitalisation Unité Courte Durée (HUCD) & Urgences Cochin",
-        "poste": "14091",
-        "phone": "01 58 41 40 91",
+        "name": "Urgences / SAU & HUCD Cochin — SOS Rachis (Dr François LECOMTE)",
+        "role": "HUCD Cochin : 14091 • SAU (faire venir patient) : 13179",
+        "poste": "14091 / 13179",
+        "phone": "01 58 41 40 91 / 01 58 41 31 79",
         "fax": "",
         "email": "francois.lecomte@aphp.fr",
-        "building": "Urgences / HUCD Cochin",
+        "building": "Urgences / SAU / HUCD Cochin",
     },
     {
         "id": "tel-onco-thorax",
