@@ -682,6 +682,17 @@ BASELINE_ENTRIES = [
         "building": "HEGP — 20 rue Leblanc, 75015 Paris",
     },
     {
+        "id": "tel-rt-hegp",
+        "category": "Services Partenaires (Ortho, Rhumato, Anesth, Anapath)",
+        "name": "Onco-Radiothérapie HEGP (Dr Sarah KREPS — AMA Christel JEAN-BAPTISTE)",
+        "role": "Service d'onco-radiothérapie HEGP (DMU Hémato-cancérologie) — Secr. Dr S. Kreps (Mme C. Jean-Baptiste) : 01 56 09 35 65",
+        "poste": "HEGP 23565",
+        "phone": "01 56 09 35 65",
+        "fax": "",
+        "email": "sarah.kreps@aphp.fr / christel.jean-baptiste@aphp.fr",
+        "building": "HEGP — 20 rue Leblanc, 75015 Paris",
+    },
+    {
         "id": "tel-upog-boudali",
         "category": "Services Partenaires (Ortho, Rhumato, Anesth, Anapath)",
         "name": "UPOG — Unité Péri-Opératoire Gériatrique (Dr Yasmina BOUDALI)",
