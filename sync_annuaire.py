@@ -508,12 +508,12 @@ BASELINE_ENTRIES = [
     {
         "id": "tel-rhumato-allanore",
         "category": "Services Partenaires (Ortho, Rhumato, Anesth, Anapath)",
-        "name": "Service de Rhumatologie (Pr Y. ALLANORE — Mme Canvel / Dr E. KOUMAKIS / Dr J. HERROU / Dr H. Hajji / Dr J. Pariselle / Dr A. Raymond)",
-        "role": "Secrétariat Rhumatologie A/B (12606 / 12619 — Mme Canvel : Dr J. Herrou) • Hospit Trad. : Dr A. Raymond (DECT 12500 / Secr. Mme A. Coche : 12559, Fax 12624) • HDS Rhumato / Secr. Dr H. Hajji : 13173 • CRMR MOC & Métabolisme Ca/P (Dr E. Koumakis / ARC Mme A. Camara : 13429)",
-        "poste": "12606 / 12619 / 12559 / DECT 12500 / 13173 / 13429",
+        "name": "Service de Rhumatologie (Pr Y. ALLANORE — Mme Canvel / Dr E. KOUMAKIS / Dr J. HERROU / Dr H. Hajji / Dr J. Pariselle / Dr A. Raymond / Dr M. Bertrand)",
+        "role": "Secrétariat Rhumatologie A/B (12606 / 12619 — Mme Canvel : Dr J. Herrou) • Hospit Trad. : Dr A. Raymond (DECT 12500 / Secr. Mme A. Coche : 12559, Fax 12624) • Dr M. Bertrand (Assistante spé. : DECT 15081 / Secr. Mme Coche : 12559, Fax 12449) • HDS Rhumato / Secr. Dr H. Hajji : 13173 • CRMR MOC & Métabolisme Ca/P (Dr E. Koumakis / ARC Mme A. Camara : 13429)",
+        "poste": "12606 / 12619 / 12559 / DECT 12500 / DECT 15081 / 13173 / 13429",
         "phone": "01 58 41 26 06",
-        "fax": "01 58 41 40 97 / 01 58 41 26 24",
-        "email": "yannick.allanore@aphp.fr / eugenie.koumakis@aphp.fr / julia.herrou@aphp.fr / aicha.camara@aphp.fr / haifa.hajji@aphp.fr / juliette.pariselle@aphp.fr / anna.raymond@aphp.fr",
+        "fax": "01 58 41 40 97 / 01 58 41 26 24 / 01 58 41 24 49",
+        "email": "yannick.allanore@aphp.fr / eugenie.koumakis@aphp.fr / julia.herrou@aphp.fr / aicha.camara@aphp.fr / haifa.hajji@aphp.fr / juliette.pariselle@aphp.fr / anna.raymond@aphp.fr / madeleine.bertrand@aphp.fr",
         "building": "Bâtiment Achard / Hardy",
     },
     {
