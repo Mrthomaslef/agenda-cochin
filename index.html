@@ -1334,6 +1334,9 @@
     }
 
     /* BLOC / SUIVI OPÉRATOIRE (MATÉRIEL UTILISÉ & REMARQUES - LIGHT THEME) */
+    .orbis-ok { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:700; background:#F8FAFC; color:#64748B; border:1px solid #CBD5E1; white-space:nowrap; cursor:pointer; touch-action:manipulation; user-select:none; }
+    .orbis-ok input { width:14px; height:14px; margin:0; accent-color:#0E7490; cursor:pointer; }
+    .orbis-ok.checked { background:#ECFEFF; color:#0E7490; border-color:#67E8F9; }
     .cr-valide-badge { display:inline-flex; align-items:center; gap:3px; padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:700; background:#ECFDF5; color:#047857; border:1px solid #A7F3D0; white-space:nowrap; }
     .bloc-toggle-row {
       margin-top: 7px;
@@ -3260,6 +3263,7 @@
         anapath: stored.anapath !== undefined && stored.anapath !== "" ? stored.anapath : patAna,
         suivi_cs: storedSuiviCs !== "" ? storedSuiviCs : patSuiviCs,
         cr_valide: stored.cr_valide || "",
+        orbis_ok: stored.orbis_ok || "",
         updated_at: stored.updated_at || ""
       };
     }
@@ -3303,6 +3307,7 @@
         anapath,
         suivi_cs,
         cr_valide: (suiviBlocMap[suiviKey] && suiviBlocMap[suiviKey].cr_valide) || "",
+        orbis_ok: (suiviBlocMap[suiviKey] && suiviBlocMap[suiviKey].orbis_ok) || "",
         updated_at: new Date().toISOString()
       };
       const patNorm = normName(meta.patient);
@@ -3386,6 +3391,17 @@
       } catch (e) {
         if (statusEl) statusEl.textContent = "✓ Sauvegardé (local)";
       }
+    }
+
+    // Case « CR Orbis » : mémo personnel « CR validé sur Orbis » (stocké avec les notes de la fiche, synchronisé).
+    function toggleOrbisOk(suiviKey, encodedMeta, prefix, cb, event) {
+      if (event) event.stopPropagation();
+      const val = cb.checked ? new Date().toISOString() : "";
+      const cur = suiviBlocMap[suiviKey] || {};
+      suiviBlocMap[suiviKey] = Object.assign({}, cur, { suivi_key: suiviKey, orbis_ok: val });
+      const lbl = cb.closest(".orbis-ok");
+      if (lbl) lbl.classList.toggle("checked", cb.checked);
+      saveSuiviFromDom(suiviKey, encodedMeta, prefix || "", false);
     }
 
     function getPersoStableKey(item) {
@@ -6570,6 +6586,7 @@
       const hasAnticoagAlert = Boolean(detectAnticoagAlert(`${ev.remarques || ""} ${masterRec ? (masterRec["Coordonnées / DDN"] || "") + " " + (masterRec["Instructions & Remarques Cliniques"] || "") : ""}`));
       return `
         <div class="bloc-toggle-row" onclick="event.stopPropagation()">
+          <label class="orbis-ok ${sEntry.orbis_ok ? "checked" : ""}" title="Cocher quand le CR est validé sur Orbis" onclick="event.stopPropagation()"><input type="checkbox" ${sEntry.orbis_ok ? "checked" : ""} onchange="toggleOrbisOk('${sKey}', '${safeEvMeta}', '${prefix}', this, event)"><span>CR Orbis</span></label>
           ${sEntry.cr_valide ? `<span class="cr-valide-badge" title="CR validé collé dans « CR consultation » (Drive) — ${escHtmlAttr(sEntry.cr_valide)}">✅ CR validé</span>` : ""}
           <button type="button" class="bloc-toggle-btn ${hasSaved ? "has-saved" : ""}" id="btn-${boxDomId}" onclick="toggleBlocNotes('${boxDomId}', event)">
             <span>Notes</span>

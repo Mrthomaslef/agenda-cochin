@@ -722,6 +722,8 @@ function saveSuivi_(ss, raw) {
     suivi_cs: str_(raw.suivi_cs, 5000),
     updated_at: str_(raw.updated_at, 40)
   };
+  // Case « CR Orbis » (mémo : CR validé sur Orbis) — conservée si l'appelant ne l'envoie pas (Mac mini, ancienne app).
+  if (raw.orbis_ok !== undefined) entry.orbis_ok = str_(raw.orbis_ok, 40);
   if (!entry.suivi_key) throw new Error("suivi_key manquant");
 
   var patTarget = normKey_(entry.patient_name);
@@ -812,6 +814,7 @@ function saveSuivi_(ss, raw) {
     var cur = getJsonProperty_(PROP_SUIVI_BLOC, {});
     // Le marqueur « CR validé » (posé par sync_cr_valides.py) survit aux modifications faites dans l'app.
     if (cur[entry.suivi_key] && cur[entry.suivi_key].cr_valide) entry.cr_valide = cur[entry.suivi_key].cr_valide;
+    if (raw.orbis_ok === undefined && cur[entry.suivi_key] && cur[entry.suivi_key].orbis_ok) entry.orbis_ok = cur[entry.suivi_key].orbis_ok;
     cur[entry.suivi_key] = entry;
     props.setProperty(PROP_SUIVI_BLOC, JSON.stringify(cur));
   } catch (e2) {}
