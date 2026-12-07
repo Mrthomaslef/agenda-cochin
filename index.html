@@ -4571,7 +4571,7 @@
       const master = findPatientMasterRecord(ev.patient, ev.ipp);
       const notes = `${ev.remarques || ""} ${master ? (master["Coordonnées / DDN"] || "") + " " + (master["Instructions & Remarques Cliniques"] || "") : ""}`;
       const ddnM = notes.match(/\b(\d{2}\/\d{2}\/\d{4})\b/);
-      const sc = Math.sqrt((poids * taille) / 3600);
+      const sc = 0.007184 * Math.pow(poids, 0.425) * Math.pow(taille, 0.725); // Du Bois (identique à Orbis)
       const scRetenue = Math.min(sc, 2);
       const dose = Math.round(scRetenue * 15 * 10) / 10;
       const dateGeste = ev.dateStr || ev.isoDate || "[date]";
