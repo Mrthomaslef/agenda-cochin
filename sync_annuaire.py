@@ -594,6 +594,17 @@ BASELINE_ENTRIES = [
         "building": "Bâtiment Cornil Brissaud — Hôpital Cochin",
     },
     {
+        "id": "tel-onco-thorax-fallet",
+        "category": "Services Partenaires (Ortho, Rhumato, Anesth, Anapath)",
+        "name": "Oncologie Thoracique — Dr Vincent FALLET (DMU THOROS Cochin / HEGP)",
+        "role": "PH Oncologie Thoracique — Cochin Mer/Ven (AMA Edwige Barret : 01 58 41 31 57 / 13157) • HEGP Lun/Mar (AMA Amélie Seel : 01 56 09 50 66)",
+        "poste": "13157",
+        "phone": "01 58 41 31 57",
+        "fax": "",
+        "email": "vincent.fallet@aphp.fr / avis-cancer.poumon.cch@aphp.fr",
+        "building": "Oncologie Thoracique — Cochin (Mer/Ven) & HEGP (Lun/Mar)",
+    },
+    {
         "id": "tel-med-interne",
         "category": "Services Partenaires (Ortho, Rhumato, Anesth, Anapath)",
         "name": "Service de Médecine Interne (Pr L. MOUTHON / Pr B. TERRIER / Dr P. COHEN)",
@@ -924,6 +935,7 @@ CONTACT_MATCH_RULES = [
     ("tel-mpr-nguyen", ["christelle.nguyen", "reeducation.hardyb1"]),
     ("tel-dermato-kramkimel", ["nora.kramkimel", "kramkimel", "ideparcours.dermato", "valerie.bruandet"]),
     ("tel-upog-boudali", ["yasmina.boudali", "boudali"]),
+    ("tel-onco-thorax-fallet", ["vincent.fallet", "fallet", "edwige barret"]),
 ]
 
 
