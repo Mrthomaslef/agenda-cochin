@@ -4572,6 +4572,75 @@ html_template = """<!DOCTYPE html>
       }
     }
 
+    // 💉 Ordonnance Bléomycine pour électrochimiothérapie (ECT) + mail à la pharmacie Cochin
+    // Circuit validé par @MP / Dr M-L. Brandely-Piat (pharmacie) : 15 mg/m² IV, SC plafonnée à 2 m² (max 30 mg),
+    // préparation le jour même (pas la veille) → seringue prête vers 9h00-9h30.
+    function isEctEvent(ev) {
+      const t = `${ev.title || ""} ${ev.remarques || ""} ${ev.catActe || ""}`;
+      return /[ée]lectro[\\s-]*chimio|\\bECT\\b|bl[ée]omycine|\\bbl[ée]o\\b/i.test(t);
+    }
+
+    function buildBleoEctText(ev, poids, taille) {
+      const master = findPatientMasterRecord(ev.patient, ev.ipp);
+      const notes = `${ev.remarques || ""} ${master ? (master["Coordonnées / DDN"] || "") + " " + (master["Instructions & Remarques Cliniques"] || "") : ""}`;
+      const ddnM = notes.match(/\\b(\\d{2}\\/\\d{2}\\/\\d{4})\\b/);
+      const sc = Math.sqrt((poids * taille) / 3600);
+      const scRetenue = Math.min(sc, 2);
+      const dose = Math.round(scRetenue * 15 * 10) / 10;
+      const dateGeste = ev.dateStr || ev.isoDate || "[date]";
+      const pharmaEntry = (typeof COCHIN_ANNUAIRE !== "undefined" ? COCHIN_ANNUAIRE : []).find(x => x && x.id === "tel-pharmacie");
+      const pharmaMails = String((pharmaEntry && pharmaEntry.email) || "").split("/").map(x => x.trim().replace("[at]", "@")).filter(Boolean);
+      const ipp = ev.ipp && /^80\\d{8}$/.test(String(ev.ipp)) ? ev.ipp : "[IPP]";
+      return [
+        "=== 1) ORDONNANCE ORBIS (ordonnance bizone — partie ALD) ===",
+        `BLEOMYCINE IV 15mg/m2 soit ${String(dose).replace(".", ",")} mg`,
+        `(poids ${poids}kg taille ${taille}cm — SC ${sc.toFixed(2).replace(".", ",")} m²${sc > 2 ? " plafonnée à 2 m² par le logiciel de la pharmacie" : ""})`,
+        "→ Valider électroniquement sur Orbis puis exporter en PDF (patient suivi hors Cochin : l'oncologue référent ne peut pas prescrire).",
+        "",
+        "=== 2) MAIL À LA PHARMACIE (PDF en PJ) ===",
+        `À : ${pharmaMails[0] || "Dr M-L. Brandely-Piat (Pharmacie Cochin)"}`,
+        `Cc : ${pharmaMails[1] || "Dr C. Boisseillier"} ; Dr M-P. Talabard`,
+        `Objet : Bléomycine pour ECT le ${dateGeste}`,
+        "",
+        "Bonjour Madame,",
+        "",
+        `Voici ci-joint une ordonnance de bléomycine pour une électrochimiothérapie prévue le ${dateGeste} au scanner Achard (en fin de matinée / pas en début de programme).`,
+        "",
+        `Il s'agit de ${ev.patient || "[patient]"}${ddnM ? `, né(e) le ${ddnM[1]}` : ""} — IPP ${ipp} (${poids} kg, ${taille} cm).`,
+        "",
+        "Est-ce que c'est bon pour vous ?",
+        "",
+        "Merci, bien à vous,",
+        "Dr Thomas Lefevre",
+        "Service de Radiologie B — Hôpital Cochin",
+        "",
+        "⚠️ Rappels : préparation impossible la veille (seringue prête ~9h00-9h30) → ne pas mettre l'ECT en 1er au programme ; injection IV puis impulsions 8 min après. Si report du geste : prévenir la pharmacie (pas besoin de refaire l'ordonnance)."
+      ].join("\\n");
+    }
+
+    function copyPatientBleoEct(encodedEvMeta, btnEl, clickEv) {
+      if (clickEv) clickEv.stopPropagation();
+      let ev = {};
+      try { ev = JSON.parse(decodeURIComponent(encodedEvMeta)); } catch (_) {}
+      const master = findPatientMasterRecord(ev.patient, ev.ipp);
+      const notes = `${ev.remarques || ""} ${master ? (master["Coordonnées / DDN"] || "") + " " + (master["Instructions & Remarques Cliniques"] || "") : ""}`;
+      const pM = notes.match(/(\\d{2,3}(?:[.,]\\d)?)\\s*kg/i);
+      const tM = notes.match(/(1[2-9]\\d|2[0-2]\\d)\\s*cm/i) || notes.match(/\\b(1[.,]\\d{2})\\s*m\\b/i);
+      const pIn = prompt("Poids du patient (kg) :", pM ? pM[1].replace(",", ".") : "");
+      if (pIn === null) return;
+      const tIn = prompt("Taille du patient (cm) :", tM ? (tM[1].includes(".") || tM[1].includes(",") ? String(Math.round(parseFloat(tM[1].replace(",", ".")) * 100)) : tM[1]) : "");
+      if (tIn === null) return;
+      const poids = parseFloat(String(pIn).replace(",", "."));
+      const taille = parseFloat(String(tIn).replace(",", "."));
+      if (!(poids > 20 && poids < 250 && taille > 100 && taille < 230)) { alert("Poids ou taille invalide."); return; }
+      copyToClipboardText(buildBleoEctText(ev, poids, taille));
+      if (btnEl) {
+        const orig = btnEl.innerHTML;
+        btnEl.innerHTML = "✅ Ordonnance + mail copiés";
+        setTimeout(() => { btnEl.innerHTML = orig; }, 1800);
+      }
+    }
+
     function formatShortDoc(medStr) {
       const s = String(medStr || "");
       if (!s) return "";
@@ -6621,6 +6690,7 @@ html_template = """<!DOCTYPE html>
           <button type="button" class="bloc-toggle-btn cr-btn" style="background:#ECFDF5; color:#047857; border-color:#6EE7B7; font-weight:800;" onclick="copyPatientOrdonnance('${safeEvMeta}', this, event)" title="Copier l'ordonnance d'antalgiques type : Paracétamol, Kétoprofène, Mopral, Izalgi">
             <span>💊 Ordonnance</span>
           </button>
+          ${isEctEvent(ev) ? `<button type="button" class="bloc-toggle-btn cr-btn" style="background:#EFF6FF; color:#1D4ED8; border-color:#93C5FD; font-weight:800;" onclick="copyPatientBleoEct('${safeEvMeta}', this, event)" title="Ordonnance Bléomycine 15 mg/m² (max 30 mg) + mail à la pharmacie (Dr Brandely-Piat)"><span>💉 Bléo ECT</span></button>` : ""}
           ${hasAnticoagAlert ? `<button type="button" class="bloc-toggle-btn cr-btn" style="background:#FEF2F2; color:#B91C1C; border-color:#FCA5A5; font-weight:800;" onclick="copyPatientAnticoag('${safeEvMeta}', this, event)" title="Copier les consignes d'arrêt des anticoagulants"><span>🩸 Anticoag</span></button>` : ""}
         </div>
         <div class="bloc-notes-box ${isOpen ? "open" : ""}" id="${boxDomId}" onclick="event.stopPropagation()">
