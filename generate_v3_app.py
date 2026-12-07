@@ -3277,6 +3277,8 @@ html_template = """<!DOCTYPE html>
       };
     }
 
+    // Données JSON passées dans onclick='…' : encodeURIComponent laisse passer l'apostrophe (« d'avril »), qui casse le clic.
+    function encAttrJson(obj) { return encodeURIComponent(JSON.stringify(obj)).replace(/'/g, "%27"); }
     function escHtmlAttr(s) {
       return String(s || "")
         .replace(/&/g, "&amp;")
@@ -6557,7 +6559,7 @@ html_template = """<!DOCTYPE html>
         (sEntry.anapath && sEntry.anapath.trim()) ||
         (sEntry.suivi_cs && sEntry.suivi_cs.trim())
       );
-      const safeEvMeta = encodeURIComponent(JSON.stringify({
+      const safeEvMeta = encAttrJson(({
         row: ev.row || 0,
         patient: ev.patient,
         ipp: ev.ipp,
@@ -6663,7 +6665,7 @@ html_template = """<!DOCTYPE html>
         ev.category === "biopsie" ? "pill-biopsie" :
         ev.category === "cs" ? "pill-cs" : "pill-img";
 
-      const safePatientAttr = encodeURIComponent(JSON.stringify({ name: ev.patient, ipp: ev.ipp }));
+      const safePatientAttr = encAttrJson(({ name: ev.patient, ipp: ev.ipp }));
       const shortDoc = formatShortDoc(ev.medecin);
       const isTlDoc = /\bTL\b/.test(shortDoc);
       const shortLieu = formatShortLieu(ev);
@@ -7955,7 +7957,7 @@ html_template = """<!DOCTYPE html>
       const avisCat = getAvisCategory(a);
       const isInterv = avisCat === "interventionnel";
       const catBadgeHtml = `<span class="pill ${isInterv ? "pill-acte" : "pill-img"}" style="cursor:pointer;" onclick="toggleAvisCategory(${a._row}, event)" title="Cliquer pour basculer entre Avis Interventionnel et Avis Diagnostic">${isInterv ? "🔪 Avis Interventionnel" : "🩻 Avis Diagnostic"}</span>`;
-      const safePatientAttr = encodeURIComponent(JSON.stringify({ name: a["Identité Patient"], ipp: a["N° Dossier / IPP"] }));
+      const safePatientAttr = encAttrJson(({ name: a["Identité Patient"], ipp: a["N° Dossier / IPP"] }));
       const nextStatus = isRep ? "Non répondu" : "Répondu";
       const meta = getAvisSortMeta(a);
       const dateReponse = String(a["Date Réponse"] || "").trim();
@@ -8403,7 +8405,7 @@ html_template = """<!DOCTYPE html>
       const st = String(p["Statut"] || "À planifier");
       const pillClass = st === "Planifié" ? "pill-success" : (st.includes("IRM") ? "pill-warn" : "pill-danger");
       const anticoag = detectAnticoagAlert(`${p["Coordonnées / DDN"]} ${p["Instructions & Remarques Cliniques"]}`);
-      const safePatientAttr = encodeURIComponent(JSON.stringify({ name: p["Identité Patient"], ipp: p["N° Dossier / IPP"] }));
+      const safePatientAttr = encAttrJson(({ name: p["Identité Patient"], ipp: p["N° Dossier / IPP"] }));
       const intervTxt = String(p["Type d'Intervention / Suivi"] || "");
       const isPureDiagMaster = /\b(scanner|tdm|irm|pelvimétrie)\b/i.test(intervTxt) && !/\b(biopsie|microbiopsie|radiofréquence|rf\b|cryo|cimento|vertébro|vissage|alcoolisation|ect\b|électrochimio|infiltration|arthrographie|ponction|test\s+anesth|consultation|téléconsultation|télé-cs|\bcs\b|suivi\s+post)\b/i.test(intervTxt);
 
@@ -8514,7 +8516,7 @@ html_template = """<!DOCTYPE html>
         title: interv
       };
       const modalBlocHtml = renderBlocNotesHtml(primaryModalEv, "modal-");
-      const safeModalEvMeta = encodeURIComponent(JSON.stringify(primaryModalEv));
+      const safeModalEvMeta = encAttrJson((primaryModalEv));
       const initialAnticoagText = buildAnticoagProtocolTextForEvent(primaryModalEv, null);
       const detectedMedsLabel = inferAnticoagMedsFromText(`${coord} ${remarques}`).map(k => ANTICOAG_MEDS[k]?.shortName || k).join(" + ");
       const medOptionsHtml = `<option value="">Auto (${escHtmlAttr(detectedMedsLabel)})</option>` +
