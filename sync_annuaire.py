@@ -829,6 +829,17 @@ BASELINE_ENTRIES = [
         "building": "Bâtiment Jean Dausset",
     },
     {
+        "id": "tel-bacterio-morand",
+        "category": "Laboratoires, Pharmacie & Administration (DAM)",
+        "name": "Service de Bactériologie — Dr Philippe MORAND",
+        "role": "Service de Bactériologie (Bât. Jean Dausset 5e étage) • Postes : 11544 / 12791",
+        "poste": "11544 / 12791",
+        "phone": "01 58 41 15 44",
+        "fax": "01 58 41 15 48",
+        "email": "philippe.morand@aphp.fr",
+        "building": "Bâtiment Jean Dausset — 5e étage",
+    },
+    {
         "id": "tel-pharmacie",
         "category": "Laboratoires, Pharmacie & Administration (DAM)",
         "name": "Pharmacie Hospitalière (Dr M-L. Brandely-Piat / Dr H. Palisson)",
