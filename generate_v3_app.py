@@ -7658,23 +7658,31 @@ html_template = """<!DOCTYPE html>
       return withIppSuffix(String(ev.remarques || ev.title || "Suite à programmer selon CR de consultation / opératoire."));
     }
 
+    // Format simple voulu par Thomas : « Salut les filles, Pouvez vous programmer : … merci ++ »
+    function simplifySecActionForMail(actionStr) {
+      let txt = String(actionStr || "").replace(/\\s*\\(IPP\\s*\\d+\\)/g, "").replace(/\\s+/g, " ").trim();
+      let geste = "";
+      const arrowIdx = txt.indexOf(" -> ");
+      if (arrowIdx >= 0) {
+        geste = txt.slice(0, arrowIdx).replace(/\\s*r[ée]alis[ée]\\(?e?\\)?\\s*$/i, "").trim();
+        txt = txt.slice(arrowIdx + 4).trim();
+      }
+      txt = txt
+        .replace(/^(?:[àa]\\s+programmer\\s*:?\\s*|programmer\\s+(?:une?\\s+)?)/i, "")
+        .replace(/[àa] un peu plus d['’]un mois/i, "dans un peu plus d'un mois")
+        .replace(/(dans un peu plus d'un mois).*$/i, "$1")
+        .replace(/[\\s.]+$/, "")
+        .trim();
+      if (txt) txt = txt.charAt(0).toLowerCase() + txt.slice(1);
+      return { geste, action: txt };
+    }
+
     function buildMorningSecMailText(isoDate, dayEventsInput) {
       const csEvents = getMorningConsultationsForIso(isoDate, dayEventsInput);
-      const isTue = isTuesdayIso(isoDate);
-      const [y, m, d] = String(isoDate || "").split("-").map(Number);
-      const dateStr = (y && m && d)
-        ? `${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}/${y}`
-        : isoDate;
       const lines = [
-        isTue
-          ? `Objet : Suites de la vacation du mardi (${dateStr}) — Fin de journée — Dr Thomas Lefevre`
-          : `Objet : Suites des consultations du matin (${dateStr}) — Dr Thomas Lefevre`,
+        "Salut les filles,",
         "",
-        "Bonjour Mariana, bonjour Gyslève,",
-        "",
-        isTue
-          ? `Voici le récapitulatif de fin de journée de ma vacation de ce mardi (${dateStr}) avec les suites à programmer pour les patients :`
-          : `Voici le récapitulatif de mes consultations de ce matin (${dateStr}) pour préparer la suite de la prise en charge des patients :`,
+        "Pouvez vous programmer :",
         ""
       ];
       csEvents.forEach(ev => {
@@ -7686,16 +7694,12 @@ html_template = """<!DOCTYPE html>
         const ddnBit = prof.ddn ? ` (${prof.fem ? "née" : "né"} le ${prof.ddn})` : "";
         const ippClean = resolvePatientIpp(ev.patient, ev.ipp, master, prof);
         const ippBit = ippClean.length >= 7 ? ` — IPP ${ippClean}` : " — IPP [à compléter]";
-        const horBit = ev.horaire ? `[${ev.horaire}] ` : "";
-        // L'IPP figure déjà sur la ligne du patient : pas de doublon dans l'action.
-        const actionStr = String(inferSecretaryActionForCs(ev) || "").replace(/\\s*\\(IPP\\s*\\d+\\)/g, "").trim();
-        lines.push(`• ${horBit}${civNom}${ddnBit}${ippBit} :`);
-        lines.push(`  -> ${actionStr}`);
+        const { geste, action } = simplifySecActionForMail(inferSecretaryActionForCs(ev));
+        const gesteBit = geste ? ` ( ${geste} )` : "";
+        lines.push(`${civNom}${ddnBit}${ippBit} :${gesteBit} : ${action}`);
         lines.push("");
       });
-      lines.push("Merci beaucoup,");
-      lines.push(isTue ? "Bonne soirée," : "Bonne journée,");
-      lines.push("Thomas");
+      lines.push("merci ++");
       return lines.join("\\n");
     }
 
