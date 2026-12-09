@@ -1413,6 +1413,31 @@
       margin-bottom: 2px;
       display: block;
     }
+    /* ===== Cadran « Mes notes patients RI » ===== */
+    .pnotes-card { margin: 14px 0 10px; background: #FFFBEB; border: 1px solid #FCD34D; border-radius: 12px; overflow: hidden; }
+    .pnotes-head { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; cursor:pointer; touch-action: manipulation; user-select:none; }
+    .pnotes-head-title { font-size:13.5px; font-weight:800; color:#92400E; }
+    .pnotes-head-count { font-size:11px; font-weight:700; color:#B45309; background:#FEF3C7; border-radius:999px; padding:1px 8px; margin-left:6px; }
+    .pnotes-body { display:none; padding:0 12px 12px; }
+    .pnotes-card.open .pnotes-body { display:block; }
+    .pnotes-add { display:flex; flex-direction:column; gap:6px; padding:8px; background:#FFFFFF; border:1px dashed #FCD34D; border-radius:9px; margin-bottom:10px; }
+    .pnotes-input { width:100%; box-sizing:border-box; font-size:16px; font-family:inherit; padding:7px 9px; border:1px solid #E5E7EB; border-radius:8px; background:#FFFFFF; color:#0F172A; outline:none; resize:vertical; }
+    .pnotes-input:focus { border-color:#F59E0B; }
+    .pnotes-add-btn { align-self:flex-end; background:#F59E0B; color:#FFFFFF; border:none; border-radius:8px; font-weight:800; font-size:13px; padding:7px 14px; cursor:pointer; touch-action: manipulation; }
+    .pnote-item { background:#FFFFFF; border:1px solid #FDE68A; border-radius:9px; padding:8px; margin-bottom:8px; }
+    .pnote-item.flash { box-shadow: 0 0 0 3px #F59E0B; }
+    .pnote-top { display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:4px; min-width:0; }
+    .pnote-name { font-size:13px; font-weight:800; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .pnote-meta { font-size:10.5px; color:var(--text-muted); margin-bottom:5px; overflow-wrap:anywhere; }
+    .pnote-del { background:none; border:none; font-size:15px; cursor:pointer; padding:2px 4px; flex-shrink:0; touch-action: manipulation; }
+    .pnote-status { font-size:10.5px; color:#047857; min-height:13px; text-align:right; }
+    .pnote-ev-line { margin-top:5px; font-size:11.5px; color:#92400E; background:#FFFBEB; border:1px solid #FDE68A; border-radius:7px; padding:4px 7px; cursor:pointer; white-space:pre-line; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+    html[data-theme="dark"] .pnotes-card { background:#1F1A0B; border-color:#78350F; }
+    html[data-theme="dark"] .pnotes-head-title { color:#FCD34D; }
+    html[data-theme="dark"] .pnotes-head-count { background:#451A03; color:#FCD34D; }
+    html[data-theme="dark"] .pnotes-add, html[data-theme="dark"] .pnote-item { background:#131C31; border-color:#78350F; }
+    html[data-theme="dark"] .pnotes-input { background:#0B1120; color:#E2E8F0; border-color:#334155; }
+    html[data-theme="dark"] .pnote-ev-line { background:#1F1A0B; color:#FCD34D; border-color:#78350F; }
     .bloc-input {
       width: 100%;
       background: #FFFFFF;
@@ -2252,6 +2277,9 @@
       <div class="garde-strip" id="my-gardes-strip"></div>
 
       <div id="calendar-container"></div>
+
+      <!-- Cadran « Mes notes patients RI » (notes libres par patient, synchronisées) -->
+      <div id="pnotes-panel"></div>
     </section>
 
     <!-- TAB 2 : ACTIVITÉ FUSIONNÉE (ACTES & CONSULTATIONS) -->
@@ -6582,6 +6610,205 @@
       }
     }
 
+
+    // ===== Cadran « 📝 Mes notes patients RI » =====
+    // Notes libres par patient (non incluses dans les CR), stockées dans suivi_bloc sous la clé « pnote~<nom normalisé> »
+    // et synchronisées via save_suivi. patient_name/ipp restent VIDES pour que le serveur n'écrive rien dans le Sheet
+    // et que ces notes ne se mélangent jamais aux notes de bloc (matériel / remarques) des fiches.
+    // Champs réutilisés : materiel = nom affiché, anapath = IPP, remarques = texte de la note.
+    const PNOTE_PREFIX = "pnote~";
+    const STORAGE_PNOTES_OPEN = "cochin_pnotes_open_v1";
+
+    function getPatientNoteByNorm(norm) {
+      if (!norm) return null;
+      const e = suiviBlocMap[PNOTE_PREFIX + norm];
+      return (e && String(e.remarques || "").trim()) ? e : null;
+    }
+
+    function listPatientNotes() {
+      return Object.keys(suiviBlocMap)
+        .filter(k => k.indexOf(PNOTE_PREFIX) === 0 && suiviBlocMap[k] && String(suiviBlocMap[k].remarques || "").trim())
+        .map(k => Object.assign({ norm: k.slice(PNOTE_PREFIX.length) }, suiviBlocMap[k]))
+        .sort((a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || "")));
+    }
+
+    function getPnotePatientIndex() {
+      const idx = {};
+      const add = (name, ipp) => {
+        const n = normName(name);
+        if (!n || n.length < 3) return;
+        const cleanIpp = String(ipp || "").replace(/[^0-9]/g, "");
+        if (!idx[n]) idx[n] = { name: String(name).trim(), ipp: "" };
+        if (cleanIpp.length >= 7 && !idx[n].ipp) idx[n].ipp = cleanIpp;
+      };
+      try {
+        (appData.Data || []).forEach(r => add(r["Identité Patient"], r["N° Dossier / IPP"]));
+        ["actes", "Biopsies", "Consultations"].forEach(tab => (appData[tab] || []).forEach(r => add(r["Identité Patient"], r["N° Dossier / IPP"])));
+      } catch (_) {}
+      return idx;
+    }
+
+    function getNextEventForPatient(norm) {
+      try {
+        const today = dateToIso(new Date());
+        return getAllTimedEvents()
+          .filter(ev => ["acte", "biopsie", "cs"].includes(ev.category) && normName(ev.patient) === norm && (ev.isoDate || "") >= today)
+          .sort((a, b) => String(a.isoDate).localeCompare(String(b.isoDate)))[0] || null;
+      } catch (_) { return null; }
+    }
+
+    function renderPatientNotesPanel(force) {
+      const panel = document.getElementById("pnotes-panel");
+      if (!panel) return;
+      if (!force && panel.contains(document.activeElement)) return; // ne pas effacer une saisie en cours
+      const notes = listPatientNotes();
+      const isOpen = localStorage.getItem(STORAGE_PNOTES_OPEN) !== "0";
+      const idx = getPnotePatientIndex();
+      const datalist = Object.values(idx)
+        .sort((a, b) => a.name.localeCompare(b.name, "fr"))
+        .map(p => `<option value="${escHtmlAttr(p.name)}">${p.ipp ? escHtmlAttr(p.ipp) : ""}</option>`).join("");
+      const itemsHtml = notes.length ? notes.map(n => {
+        const nextEv = getNextEventForPatient(n.norm);
+        const upd = n.updated_at ? new Date(n.updated_at).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }) : "";
+        const meta = [
+          n.anapath ? `IPP ${escHtmlAttr(n.anapath)}` : "",
+          nextEv ? `📅 ${escHtmlAttr(nextEv.dateStr || nextEv.isoDate)} · ${escHtmlAttr(nextEv.title || nextEv.badgeLabel || "")}` : "",
+          upd ? `modifiée le ${upd}` : ""
+        ].filter(Boolean).join(" • ");
+        return `
+          <div class="pnote-item" id="pnote-item-${n.norm}">
+            <div class="pnote-top">
+              <span class="pnote-name">📝 ${escHtmlAttr(n.materiel || n.norm)}</span>
+              <button type="button" class="pnote-del" title="Supprimer la note" onclick="deletePatientNote('${n.norm}')">🗑️</button>
+            </div>
+            ${meta ? `<div class="pnote-meta">${meta}</div>` : ""}
+            <textarea class="pnotes-input" rows="3" id="pnote-ta-${n.norm}" onchange="editPatientNote('${n.norm}', this.value)">${escHtmlAttr(n.remarques)}</textarea>
+            <div class="pnote-status" id="pnote-status-${n.norm}"></div>
+          </div>`;
+      }).join("") : `<div class="empty-state" style="padding:10px;">Aucune note pour l'instant.</div>`;
+      panel.innerHTML = `
+        <div class="pnotes-card ${isOpen ? "open" : ""}" id="pnotes-card">
+          <div class="pnotes-head" onclick="togglePatientNotesPanel()">
+            <span><span class="pnotes-head-title">📝 Mes notes patients RI</span><span class="pnotes-head-count">${notes.length}</span></span>
+            <span id="pnotes-chev">${isOpen ? "▾" : "▸"}</span>
+          </div>
+          <div class="pnotes-body">
+            <div class="pnotes-add">
+              <input type="text" class="pnotes-input" id="pnotes-new-pat" list="pnotes-patlist" placeholder="Patient (nom, choisir dans la liste)…" autocomplete="off" />
+              <datalist id="pnotes-patlist">${datalist}</datalist>
+              <textarea class="pnotes-input" id="pnotes-new-txt" rows="2" placeholder="Note (à rappeler, à vérifier, IRM à demander, appeler le patient…)"></textarea>
+              <button type="button" class="pnotes-add-btn" onclick="addPatientNoteFromForm()">＋ Ajouter la note</button>
+            </div>
+            ${itemsHtml}
+          </div>
+        </div>`;
+    }
+
+    function togglePatientNotesPanel() {
+      const card = document.getElementById("pnotes-card");
+      if (!card) return;
+      const open = card.classList.toggle("open");
+      localStorage.setItem(STORAGE_PNOTES_OPEN, open ? "1" : "0");
+      const chev = document.getElementById("pnotes-chev");
+      if (chev) chev.textContent = open ? "▾" : "▸";
+    }
+
+    async function savePatientNoteEntry(norm, text, displayName, ipp) {
+      const key = PNOTE_PREFIX + norm;
+      const cur = suiviBlocMap[key] || {};
+      const entry = {
+        suivi_key: key,
+        patient_name: "",
+        ipp: "",
+        category: "pnote",
+        row: 0,
+        materiel: displayName || cur.materiel || norm,
+        remarques: String(text || "").trim().slice(0, 5000),
+        anapath: ipp || cur.anapath || "",
+        suivi_cs: "",
+        updated_at: new Date().toISOString()
+      };
+      suiviBlocMap[key] = entry;
+      try { localStorage.setItem(STORAGE_SUIVI_KEY, JSON.stringify(suiviBlocMap)); } catch (_) {}
+      const statusEl = document.getElementById("pnote-status-" + norm);
+      if (!localStorage.getItem(STORAGE_PIN_KEY)) {
+        if (statusEl) statusEl.textContent = "✓ Enregistrée (local)";
+        return;
+      }
+      if (statusEl) statusEl.textContent = "⏳ Synchronisation…";
+      try {
+        const res = await callApi("save_suivi", { entry: entry });
+        const el = document.getElementById("pnote-status-" + norm);
+        if (el) el.textContent = (res && res.status === "ok") ? "✓ Synchronisée" : "✓ Enregistrée (local)";
+      } catch (_) {
+        const el = document.getElementById("pnote-status-" + norm);
+        if (el) el.textContent = "✓ Enregistrée (local)";
+      }
+    }
+
+    function refreshAgendaAfterPnote() {
+      if (currentTab === "agenda") renderCalendar();
+      renderPatientNotesPanel(true);
+    }
+
+    function addPatientNoteFromForm() {
+      const patEl = document.getElementById("pnotes-new-pat");
+      const txtEl = document.getElementById("pnotes-new-txt");
+      const rawName = String(patEl && patEl.value || "").trim();
+      const txt = String(txtEl && txtEl.value || "").trim();
+      if (!rawName) { if (patEl) patEl.focus(); return; }
+      if (!txt) { if (txtEl) txtEl.focus(); return; }
+      const idx = getPnotePatientIndex();
+      let norm = normName(rawName);
+      let info = idx[norm];
+      if (!info) {
+        const digits = rawName.replace(/[^0-9]/g, "");
+        const hit = Object.entries(idx).find(([k, v]) => (digits.length >= 7 && v.ipp === digits) || (norm.length >= 4 && k.indexOf(norm) !== -1));
+        if (hit) { norm = hit[0]; info = hit[1]; }
+      }
+      if (!norm) return;
+      const today = new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
+      const existing = getPatientNoteByNorm(norm);
+      const line = `${today} — ${txt}`;
+      const fullText = existing ? `${String(existing.remarques).trim()}\n${line}` : line;
+      savePatientNoteEntry(norm, fullText, (info && info.name) || (existing && existing.materiel) || rawName, (info && info.ipp) || "");
+      if (patEl) patEl.value = "";
+      if (txtEl) txtEl.value = "";
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      refreshAgendaAfterPnote();
+    }
+
+    function editPatientNote(norm, value) {
+      savePatientNoteEntry(norm, value, "", "");
+      if (currentTab === "agenda") renderCalendar(); // le cadran n'est pas redessiné tant que la saisie est en cours
+    }
+
+    function deletePatientNote(norm) {
+      const e = suiviBlocMap[PNOTE_PREFIX + norm];
+      if (!e) return;
+      if (!confirm(`Supprimer la note de ${e.materiel || norm} ?`)) return;
+      savePatientNoteEntry(norm, "", "", "");
+      refreshAgendaAfterPnote();
+    }
+
+    function openPatientNoteInPanel(norm, clickEv) {
+      if (clickEv) clickEv.stopPropagation();
+      const card = document.getElementById("pnotes-card");
+      if (card && !card.classList.contains("open")) togglePatientNotesPanel();
+      const item = document.getElementById("pnote-item-" + norm);
+      if (!item) return;
+      item.scrollIntoView({ behavior: "smooth", block: "center" });
+      item.classList.add("flash");
+      setTimeout(() => item.classList.remove("flash"), 1600);
+    }
+
+    function renderPatientNoteLine(ev) {
+      const norm = normName(ev && ev.patient);
+      const n = getPatientNoteByNorm(norm);
+      if (!n) return "";
+      return `<div class="pnote-ev-line" title="Voir / modifier la note" onclick="openPatientNoteInPanel('${norm}', event)">📝 ${escHtmlAttr(n.remarques)}</div>`;
+    }
+
     function getMaterialChoicesForEvent(ev, prof) {
       const ctx = `${ev.title || ""} ${ev.remarques || ""} ${prof.gesteRetenu || ""} ${prof.gesteRealise || ""} ${prof.motif || ""}`.toLowerCase();
       if (ev.category === "biopsie" || /^biopsie/i.test(String(ev.title || "").trim()) || /biopsie/i.test(ctx)) {
@@ -6789,6 +7016,7 @@
           </div>
           ${mainLine ? `<div class="event-title">${mainLine}</div>` : ""}
           ${subLine ? `<div style="font-size:11px; color:var(--text-muted); margin-top:3px;">${subLine}</div>` : ""}
+          ${renderPatientNoteLine(ev)}
           ${renderBlocNotesHtml(ev, cardPrefix)}
         </div>
       `;
@@ -7201,6 +7429,7 @@
 
     function renderCalendar(opts) {
       renderMyGardesStrip();
+      renderPatientNotesPanel();
       const container = document.getElementById("calendar-container");
       const titleEl = document.getElementById("period-title");
       const subEl = document.getElementById("period-sub");
