@@ -925,6 +925,17 @@ BASELINE_ENTRIES = [
         "building": "Hôpital Cochin",
     },
     {
+        "id": "tel-direction-cochin",
+        "category": "Laboratoires, Pharmacie & Administration (DAM)",
+        "name": "Secrétariat de la Direction — Hôpital Cochin-Port Royal (M. J.-F. Agulhon)",
+        "role": "Direction Cochin-Port Royal (autorisations soins mineurs, démarches direction) • Assistantes : D. Perrin / É. Hache / D. Promé",
+        "poste": "11001",
+        "phone": "01 58 41 10 01",
+        "fax": "",
+        "email": "delphine.perrin@aphp.fr / emilie.hache@aphp.fr / delphine.prome@aphp.fr",
+        "building": "Direction — Hôpital Cochin-Port Royal",
+    },
+    {
         "id": "tel-macsf-rcp",
         "category": "Laboratoires, Pharmacie & Administration (DAM)",
         "name": "MACSF — Assurance RCP & Protection Juridique (Contrat n° 7485615)",
