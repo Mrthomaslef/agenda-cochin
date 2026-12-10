@@ -2584,6 +2584,8 @@ html_template = """<!DOCTYPE html>
       "2027-01-01": { am: ["FÉRIÉ (Jour de l'An)"], pm: ["FÉRIÉ (Jour de l'An)"], note: "Congés de fin d'année (28/12 – 03/01)", offCochin: true },
       "2027-01-18": { am: ["Formation : Workshop Morton (Marseille)"], pm: ["Formation : Workshop Morton (Marseille)"], note: "Workshop Morton chez le Pr Le Corroller (Marseille) • Absence validée par Anne-Marie Fortin (25/11)", offCochin: true, manual: true },
       "2027-01-19": { am: ["Formation : Workshop Morton (Marseille)"], pm: ["Formation : Workshop Morton (Marseille)"], note: "Workshop Morton chez le Pr Le Corroller (Marseille) • Absence validée par Anne-Marie Fortin (25/11)", offCochin: true, manual: true },
+      "2027-05-26": { am: ["Gestes (C)", "TDM Ollier 4 (SAU)"], pm: ["Congrès : RISE 2027 (Paris 13e dès 13h30 + dîner)"], note: "Congrès RISE 2027 (1ère éd. FRI — Jour 1 dès 13h30 Paris 13e + dîner/soirée offert) • Invitation Dr M-P. Talabard (10/12/2026)", offCochin: false, manual: true },
+      "2027-05-27": { am: ["Congrès : RISE 2027 (Amphi Cochin — Topo 12h00)"], pm: ["Congrès : RISE 2027 (Amphi Cochin)"], note: "Congrès RISE 2027 (08h30–18h00, Amphi Cochin) • Topo TL 12h00–12h15 : Radiofréquence du rachis (15 min Q&A inclus)", offCochin: true, manual: true },
       "2027-09-17": { am: ["Formation : Masterclass IA"], pm: ["Formation : Masterclass IA"], note: "Masterclass IA — date à bloquer (WhatsApp Dr M-P. Talabard 01/12/2026)", offCochin: true, manual: true }
     };
 
