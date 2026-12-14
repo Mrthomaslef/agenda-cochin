@@ -4015,10 +4015,20 @@
       return [...new Set(names)];
     }
 
+    // Lien Teams récurrent de la RCP Méta-Os du lundi (envoyé par @MP sur WhatsApp le 14/12/2026)
+    const RCP_META_OS_TEAMS_URL = "https://teams.microsoft.com/l/meetup-join/19%3ameeting_N2RjN2UwMzItYzhkMC00NWVjLTg3ZGMtZTgyMDY5OGQ2OTIy%40thread.v2/0?context=%7b%22Tid%22%3a%22905eea10-a76c-4815-8160-ba433c63cfd5%22%2c%22Oid%22%3a%2281478ee9-04a1-4fba-a270-1107b659274d%22%7d";
+    const RCP_META_OS_NO_SESSION = new Set(["2026-12-21"]); // pas de RCP annoncée (@MP, synthèse 07/12)
+    function isRcpMetaOsPoste(txt) { return /rcp\s*m[ée]ta[\s-]*os/i.test(String(txt || "")); }
+    function rcpTeamsLinkHtml(iso, cls = "post-pill post-staff") {
+      if (iso && RCP_META_OS_NO_SESSION.has(iso)) return `<span class="${cls}" style="opacity:.6;">Pas de RCP Méta-Os</span>`;
+      return `<a class="${cls}" href="${RCP_META_OS_TEAMS_URL}" target="_blank" rel="noopener" onclick="event.stopPropagation();" style="text-decoration:none;cursor:pointer;" title="Rejoindre la RCP Méta-Os sur Teams">📹 RCP Méta-Os · Teams</a>`;
+    }
+
     function renderPostPills(items, isGeneral, periodKey = "am", showHours = true, iso = "") {
       if (!items || items.length === 0) return `<span class="post-pill post-libre">-</span>`;
       if (!isGeneral) {
         return items.map(txt => {
+          if (isRcpMetaOsPoste(txt)) return rcpTeamsLinkHtml(iso, `post-pill ${postColorClass(txt)}`);
           const ints = getInternesForPoste(iso, periodKey, txt);
           const intHtml = ints.length ? `<span class="post-pill-interne">👩‍⚕️ ${ints.join(" / ")}</span>` : "";
           return `<span class="post-pill ${postColorClass(txt)}">${showHours ? formatVacationPosteLabel(txt, periodKey) : txt}${intHtml}</span>`;
@@ -6222,7 +6232,9 @@
       }
       const prof = inferPatientCrProfile(ev);
       const sEntry = getSuiviEntry(ev);
+      // Lettres validées parfois stockées avec des « \n » littéraux (échappés) : vrais retours à la ligne.
       const stripTrailingSig = (txt) => String(txt || "")
+        .replace(/\\r?\\n/g, "\n")
         .replace(/\n\s*Radiologie B\s*[—-]\s*Hôpital Cochin\s*$/i, "")
         .replace(/\n+\s*Dr\.?\s+T(?:homas|\.)?\s+Lef[eè]vre[^\n]*\s*$/i, "")
         .trim();
@@ -6230,8 +6242,14 @@
       // sur la trame générique (sauf lettre personnalisée du Dr Lefevre pour ce mode) — sur la fiche CS comme sur l'acte/biopsie.
       // Consultation : la lettre validée (pré-op ou suivi) est rendue quel que soit le mode affiché.
       if ((mode === "preop" || mode === "suivi") && ev.category === "cs") {
-        const lettre = mode === "suivi" ? (prof.customSuiviBody || prof.customPreopBody) : (prof.customPreopBody || prof.customSuiviBody);
-        if (lettre) return stripTrailingSig(String(lettre).replace("__DDN_CLAUSE__", ""));
+        // 1) lettre validée de CE mode ; 2) CR dicté de la consultation ; 3) seulement ensuite la lettre de l'autre mode
+        // (sinon une ancienne lettre pré-op masquait le CR dicté d'une consultation de suivi).
+        const lettreMode = mode === "suivi" ? prof.customSuiviBody : prof.customPreopBody;
+        if (lettreMode) return stripTrailingSig(String(lettreMode).replace("__DDN_CLAUSE__", ""));
+        const dicteCs = findDictatedConsultationCr(ev, mode, sEntry);
+        if (dicteCs) return stripTrailingSig(dicteCs);
+        const lettreAutre = mode === "suivi" ? prof.customPreopBody : prof.customSuiviBody;
+        if (lettreAutre) return stripTrailingSig(String(lettreAutre).replace("__DDN_CLAUSE__", ""));
       }
       const hasCustomForMode = (mode === "preop" && prof.customPreopBody) || (mode === "suivi" && prof.customSuiviBody);
       if ((mode === "preop" || mode === "suivi") && !hasCustomForMode) {
@@ -7706,13 +7724,15 @@
             const pmStr = (myV.pm || []).join(" / ").replace(/\s*\(.*?\)/g, "");
             const amCls = postColorClass(myV.am[0] || "");
             const pmCls = postColorClass(myV.pm[0] || "");
+            const rcpLine = (myV.am || []).some(isRcpMetaOsPoste) ? rcpTeamsLinkHtml(iso, "month-desk-vac-line post-staff") : "";
             if (amStr === pmStr && amStr) {
-              deskVacsHtml = `<div class="month-desk-vacs"><div class="month-desk-vac-line ${amCls}">${amStr}</div></div>`;
+              deskVacsHtml = `<div class="month-desk-vacs"><div class="month-desk-vac-line ${amCls}">${amStr}</div>${rcpLine}</div>`;
             } else {
               deskVacsHtml = `
                 <div class="month-desk-vacs">
                   ${amStr ? `<div class="month-desk-vac-line ${amCls}">M : ${amStr}</div>` : ""}
                   ${pmStr ? `<div class="month-desk-vac-line ${pmCls}">AP : ${pmStr}</div>` : ""}
+                  ${rcpLine}
                 </div>
               `;
             }
