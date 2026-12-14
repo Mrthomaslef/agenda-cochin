@@ -1339,6 +1339,7 @@ html_template = """<!DOCTYPE html>
       flex-wrap: wrap;
       gap: 3px;
     }
+    .ws-teams { display:inline-block; white-space:nowrap; margin-top:2px; padding:1px 5px; border-radius:8px; background:#5B5FC7; color:#fff !important; font-size:9px; font-weight:800; text-decoration:none; line-height:1.5; touch-action:manipulation; }
     .wsc-tag {
       font-size: 8.5px;
       font-weight: 700;
@@ -4053,6 +4054,7 @@ html_template = """<!DOCTYPE html>
         const cls = isClosed ? "post-closed" : postColorClass(it.poste);
         const docIcon = isClosed ? (/maintenance/i.test(it.doc) ? "🔧 " : "🔒 ") : "";
         const pLbl = (showHours && !isClosed) ? formatVacationPosteLabel(it.poste, periodKey) : it.poste;
+        if (!isClosed && isRcpMetaOsPoste(it.poste)) return rcpTeamsLinkHtml(iso, `post-pill ${cls}`);
         return `<span class="post-pill ${cls}" style="${isMe ? "box-shadow:0 0 0 1.5px #0284C7;" : ""}">${pLbl} : <strong>${docIcon}${it.doc}</strong></span>`;
       }).join("");
     }
@@ -7403,7 +7405,9 @@ html_template = """<!DOCTYPE html>
               <span class="ws-dow">${dowLbl}</span>
               <span class="ws-num">${dayNum}<span class="ws-mon">${monthShort}</span></span>
               <span class="ws-vac ${tag.cls}">${tag.lbl}</span>
-              <span class="ws-cnt">${evCnt > 0 ? evCnt + " RDV" : "·"}</span>
+              ${(dowNum === 1 && !RCP_META_OS_NO_SESSION.has(iso) && (getMyVacationForIso(iso).am || []).some(isRcpMetaOsPoste))
+                ? `<a class="ws-teams" href="${RCP_META_OS_TEAMS_URL}" target="_blank" rel="noopener" onclick="event.stopPropagation();" title="Rejoindre la RCP Méta-Os sur Teams">📹 Teams</a>`
+                : `<span class="ws-cnt">${evCnt > 0 ? evCnt + " RDV" : "·"}</span>`}
             </div>
           `;
         }
