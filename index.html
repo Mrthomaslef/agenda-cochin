@@ -4603,6 +4603,59 @@
       }
     }
 
+    // 🏃 Ordonnance de kinésithérapie : bouton affiché dès que le CR / les notes de la consultation parlent de kiné.
+    function kineSourceText(ev) {
+      let sEntry = {};
+      try { sEntry = getSuiviEntry(ev) || {}; } catch (_) {}
+      let dicte = "";
+      try { dicte = findDictatedConsultationCr(ev, "suivi", sEntry) || findDictatedConsultationCr(ev, "preop", sEntry) || ""; } catch (_) {}
+      return `${ev.title || ""} ${ev.remarques || ""} ${sEntry.suivi_cs || ""} ${dicte}`;
+    }
+    function needsKineOrdonnance(ev) {
+      return /kin[ée]sith[ée]rap|\bkin[ée]\b|r[ée][ée]ducation/i.test(kineSourceText(ev));
+    }
+    function buildKineOrdonnanceText(ev) {
+      const today = new Date();
+      const dd = String(today.getDate()).padStart(2, "0");
+      const mm = String(today.getMonth() + 1).padStart(2, "0");
+      const src = kineSourceText(ev).replace(/\s+/g, " ");
+      const mSeances = src.match(/(\d{1,2})\s*s[ée]ances/i);
+      const nb = mSeances ? mSeances[1] : "10";
+      const mObj = src.match(/kin[ée]sith[ée]rapie\s+(?:de|pour(?: un| une| le| la)?)\s+([^.;,()]{6,80})/i);
+      let objectif = mObj ? mObj[1].replace(/\s+(renouvelables?|adress[ée]e?|envoy[ée]e?).*$/i, "").trim() : "";
+      const zones = "coude|[ée]paule|genou|hanche|cheville|pied|poignet|main|avant-bras|bras|cuisse|jambe|rachis(?: cervical| dorsal| lombaire)?|dos";
+      const zoneHits = [...src.matchAll(new RegExp(`\\b(?:du|de la|de l['’]|des)\\s*(${zones})(?:\\s+(gauche|droite?))?`, "gi"))];
+      const mZone = zoneHits.find(m => m[2]) || zoneHits[0] || null;
+      const zone = mZone ? `${mZone[1]}${mZone[2] ? " " + mZone[2] : ""}`.toLowerCase() : "";
+      if (!objectif) {
+        objectif = /raideur|amplitude|flexion|extension|mobilit/i.test(src)
+          ? `mobilisation et récupération des amplitudes articulaires${zone ? " (" + zone + ")" : ""}`
+          : `renforcement musculaire et rééducation fonctionnelle${zone ? " (" + zone + ")" : ""}`;
+      }
+      return [
+        "ORDONNANCE",
+        `Paris, le ${dd}/${mm}/${today.getFullYear()}`,
+        `Patient(e) : ${ev.patient || ""}`,
+        "",
+        `Faire pratiquer par un masseur-kinésithérapeute ${nb} séances de rééducation : ${objectif}.`,
+        "Séances à domicile ou au cabinet, 2 à 3 fois par semaine. À renouveler selon l'évolution.",
+        "",
+        "Dr Thomas Lefevre",
+        "Service de Radiologie B — Hôpital Cochin (AP-HP)"
+      ].join("\n");
+    }
+    function copyPatientKine(encodedEvMeta, btnEl, clickEv) {
+      if (clickEv) clickEv.stopPropagation();
+      let ev = {};
+      try { ev = JSON.parse(decodeURIComponent(encodedEvMeta)); } catch (_) {}
+      copyToClipboardText(buildKineOrdonnanceText(ev));
+      if (btnEl) {
+        const orig = btnEl.innerHTML;
+        btnEl.innerHTML = "✅ Ordonnance kiné copiée";
+        setTimeout(() => { btnEl.innerHTML = orig; }, 1500);
+      }
+    }
+
     // 💉 Ordonnance Bléomycine pour électrochimiothérapie (ECT) + mail à la pharmacie Cochin
     // Circuit validé par @MP / Dr M-L. Brandely-Piat (pharmacie) : 15 mg/m² IV, SC plafonnée à 2 m² (max 30 mg),
     // préparation le jour même (pas la veille) → seringue prête vers 9h00-9h30.
@@ -6934,6 +6987,7 @@
           <button type="button" class="bloc-toggle-btn cr-btn" style="background:#ECFDF5; color:#047857; border-color:#6EE7B7; font-weight:800;" onclick="copyPatientOrdonnance('${safeEvMeta}', this, event)" title="Copier l'ordonnance d'antalgiques type : Paracétamol, Kétoprofène, Mopral, Izalgi">
             <span>💊 Ordonnance</span>
           </button>
+          ${needsKineOrdonnance(ev) ? `<button type="button" class="bloc-toggle-btn cr-btn" style="background:#F5F3FF; color:#6D28D9; border-color:#C4B5FD; font-weight:800;" onclick="copyPatientKine('${safeEvMeta}', this, event)" title="Copier l'ordonnance de kinésithérapie"><span>🏃 Kiné</span></button>` : ""}
           ${isEctEvent(ev) ? `<button type="button" class="bloc-toggle-btn cr-btn" style="background:#EFF6FF; color:#1D4ED8; border-color:#93C5FD; font-weight:800;" onclick="copyPatientBleoEct('${safeEvMeta}', this, event)" title="Ordonnance Bléomycine 15 mg/m² (max 30 mg) + mail à la pharmacie (Dr Brandely-Piat)"><span>💉 Bléo ECT</span></button>` : ""}
           ${hasAnticoagAlert ? `<button type="button" class="bloc-toggle-btn cr-btn" style="background:#FEF2F2; color:#B91C1C; border-color:#FCA5A5; font-weight:800;" onclick="copyPatientAnticoag('${safeEvMeta}', this, event)" title="Copier les consignes d'arrêt des anticoagulants"><span>🩸 Anticoag</span></button>` : ""}
         </div>
