@@ -6244,6 +6244,12 @@
       if ((mode === "preop" || mode === "suivi") && ev.category === "cs") {
         // 1) lettre validée de CE mode ; 2) CR dicté de la consultation ; 3) seulement ensuite la lettre de l'autre mode
         // (sinon une ancienne lettre pré-op masquait le CR dicté d'une consultation de suivi).
+        // Consultation de SUIVI dictée : son CR dicté est LE CR de cette fiche, quel que soit le bouton (Pré-op ou Suivi).
+        const isCsSuivi = /suivi|post[\s\-]|contr[ôo]le/i.test(String(ev.title || "") + " " + String(ev.catActe || ""));
+        if (isCsSuivi && !prof.customSuiviBody) {
+          const dicteSuivi = findDictatedConsultationCr(ev, "suivi", sEntry);
+          if (dicteSuivi) return stripTrailingSig(dicteSuivi);
+        }
         const lettreMode = mode === "suivi" ? prof.customSuiviBody : prof.customPreopBody;
         if (lettreMode) return stripTrailingSig(String(lettreMode).replace("__DDN_CLAUSE__", ""));
         const dicteCs = findDictatedConsultationCr(ev, mode, sEntry);
