@@ -4563,12 +4563,31 @@ html_template = """<!DOCTYPE html>
       }
     }
 
+    // Copie compatible Orbis (Windows / Citrix) : sauts de ligne CRLF + version HTML (paragraphes conservés au collage)
+    function clipboardCrlf(text) {
+      return String(text || "").replace(/(?:\\\\r)?\\\\n/g, "\\n").replace(/\\r\\n?/g, "\\n").replace(/\\n/g, "\\r\\n");
+    }
+    function clipboardHtml(text) {
+      const esc = String(text || "").replace(/(?:\\\\r)?\\\\n/g, "\\n").replace(/\\r\\n?/g, "\\n")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return '<div style="font-family:Arial,sans-serif;font-size:11pt;">' + esc.replace(/\\n/g, "<br>") + "</div>";
+    }
+    function writeClipboardRich(text) {
+      const plain = clipboardCrlf(text);
+      try {
+        if (navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem !== "undefined") {
+          const item = new ClipboardItem({
+            "text/plain": new Blob([plain], { type: "text/plain" }),
+            "text/html": new Blob([clipboardHtml(text)], { type: "text/html" })
+          });
+          return navigator.clipboard.write([item]).catch(() => navigator.clipboard.writeText(plain));
+        }
+      } catch (_) {}
+      if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(plain);
+      return Promise.reject(new Error("no clipboard"));
+    }
     function copyToClipboardText(text) {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).catch(() => fallbackCopyText(text));
-      } else {
-        fallbackCopyText(text);
-      }
+      writeClipboardRich(text).catch(() => fallbackCopyText(clipboardCrlf(text)));
     }
 
     // 💊 Ordonnance d'antalgiques type post-geste (Paracétamol + Kétoprofène + Mopral + Izalgi)
@@ -6302,7 +6321,7 @@ html_template = """<!DOCTYPE html>
       const sEntry = getSuiviEntry(ev);
       // Lettres validées parfois stockées avec des « \\n » littéraux (échappés) : vrais retours à la ligne.
       const stripTrailingSig = (txt) => String(txt || "")
-        .replace(/\\\\r?\\\\n/g, "\\n")
+        .replace(/(?:\\\\r)?\\\\n/g, "\\n")
         .replace(/\\n\\s*Radiologie B\\s*[—-]\\s*Hôpital Cochin\\s*$/i, "")
         .replace(/\\n+\\s*Dr\\.?\\s+T(?:homas|\\.)?\\s+Lef[eè]vre[^\\n]*\\s*$/i, "")
         .trim();
@@ -6667,15 +6686,10 @@ html_template = """<!DOCTYPE html>
           btnEl.innerHTML = origHtml;
         }, 1500);
       };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(crText).then(doFeedback).catch(() => {
-          fallbackCopyText(crText);
-          doFeedback();
-        });
-      } else {
-        fallbackCopyText(crText);
+      writeClipboardRich(crText).then(doFeedback).catch(() => {
+        fallbackCopyText(clipboardCrlf(crText));
         doFeedback();
-      }
+      });
     }
 
     function fallbackCopyText(text) {
