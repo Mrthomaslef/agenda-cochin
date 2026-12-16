@@ -880,6 +880,17 @@
     "building": "Hôpital Cochin"
   },
   {
+    "id": "tel-dsi-support-outlook",
+    "category": "Laboratoires, Pharmacie & Administration (DAM)",
+    "name": "Informatique / DSI Cochin — Support Messagerie Outlook (MAPI)",
+    "role": "Activation messagerie Outlook / protocole MAPI & dépannage postes Windows AP-HP (Poste interne direct : 14151)",
+    "poste": "14151",
+    "phone": "01 58 41 41 51",
+    "fax": "",
+    "email": "",
+    "building": "Hôpital Cochin — DSI"
+  },
+  {
     "id": "tel-dsi-legall",
     "category": "Laboratoires, Pharmacie & Administration (DAM)",
     "name": "DSI / Informatique Imagerie & PACS — Gwénaëlle LE GALL",
