@@ -4134,7 +4134,8 @@ html_template = """<!DOCTYPE html>
         };
       }
 
-      if (hasExplicitTL && !myV.offCochin) {
+      // RDV explicitement à mon nom : toujours dans mon agenda (même un jour « libre »), sauf congés
+      if (hasExplicitTL && !myV.isConge) {
         return {
           medecin: cleanMRaw || "Dr LEFEVRE Thomas Jean (TL)",
           isMine: true
