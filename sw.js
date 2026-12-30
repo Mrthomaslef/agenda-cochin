@@ -1,4 +1,4 @@
-const CACHE_NAME = "cochin-ri-pwa-v234";
+const CACHE_NAME = "cochin-ri-pwa-v235";
 const ASSETS = [
   "./",
   "./index.html",
